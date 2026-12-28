@@ -1,28 +1,40 @@
 import Group from './group';
+import Node from './node';
 import Render from '../render/index';
 import { ScriptEvent } from '../event/event';
 import Event from '../event/event';
 
-class Stage extends Group {
-  [x: string]: any;
+interface StageTouchEvent {
+  type: string;
+  stageX: number;
+  stageY: number;
+  touches: TouchPoint[];
+  changedTouches: TouchPoint[];
+}
 
-  container: any;
+class Stage extends Group {
+  container: WeappCanvas;
   width: number;
   height: number;
-  drp!: number;
-  ctx: any;
+  dpr: number;
+  ctx: CanvasContext;
   render: Render;
-  hitCtx: any;
-  touchObject: any;
+  hitCtx: CanvasContext | null;
+  touchObject: Node | null;
   ___instanceof: string;
+  _mouseDownX!: number;
+  _mouseDownY!: number;
+  _mouseUpX!: number;
+  _mouseUpY!: number;
+  preStageX!: number | null;
+  preStageY!: number | null;
 
-  constructor(container: any, width: number, height: number) {
+  constructor(container: WeappCanvas, width: number, height: number) {
     super();
     this.container = container;
     this.width = width;
     this.height = height;
     const ctx = container.getContext('2d');
-    // @ts-ignore
     const dpr = wx.getSystemInfoSync().pixelRatio;
     container.width = width * dpr;
     container.height = height * dpr;
@@ -37,37 +49,37 @@ class Stage extends Group {
     this.___instanceof = 'Stage';
   }
 
-  update() {
+  update(): void {
     this.render.update(this);
   }
 
-  setHitCanvas(hitCanvas: any) {
+  setHitCanvas(hitCanvas: WeappCanvas): void {
     const hitCtx = hitCanvas.getContext('2d');
     hitCanvas.width = this.width;
     hitCanvas.height = this.height;
     this.hitCtx = hitCtx;
   }
 
-  getTextWidth(text: string, font: string) {
+  getTextWidth(text: string, font: string): number {
     this.ctx.font = font;
     return this.ctx.measureText(text).width;
   }
 
-  loadImage(url: string) {
+  loadImage(url: string): Promise<WeappImage> {
     const canvas = this.container;
-    return new Promise((resolve, reject) => {
+    return new Promise<WeappImage>((resolve, reject) => {
       const image = canvas.createImage();
       image.src = url;
       image.onload = function () {
         resolve(image);
       };
-      image.onerror = function (error: any) {
+      image.onerror = function (error: unknown) {
         reject(error);
       };
     });
   }
 
-  touchStartHandler(evt: any) {
+  touchStartHandler(evt: StageTouchEvent): void {
     const p1 = evt.touches[0];
     evt.stageX = Math.round(p1.x);
     evt.stageY = Math.round(p1.y);
@@ -80,7 +92,7 @@ class Stage extends Group {
     this.__dispatchEvent(obj, evt);
   }
 
-  touchMoveHandler(evt: any) {
+  touchMoveHandler(evt: StageTouchEvent): void {
     const p1 = evt.touches[0];
     const touchesLength = evt.touches.length;
     evt.stageX = Math.round(p1.x);
@@ -93,8 +105,8 @@ class Stage extends Group {
 
     if (this.touchObject && touchesLength === 1) {
       mockEvt.type = 'drag';
-      mockEvt.dx = mockEvt.stageX - this.preStageX;
-      mockEvt.dy = mockEvt.stageY - this.preStageY;
+      mockEvt.dx = mockEvt.stageX - this.preStageX!;
+      mockEvt.dy = mockEvt.stageY - this.preStageY!;
       this.preStageX = mockEvt.stageX;
       this.preStageY = mockEvt.stageY;
       this.touchObject.dispatchEvent(mockEvt);
@@ -103,7 +115,7 @@ class Stage extends Group {
     this.__dispatchEvent(this.touchObject, evt);
   }
 
-  touchEndHandler(evt: any) {
+  touchEndHandler(evt: StageTouchEvent): void {
     const p1 = evt.changedTouches[0];
 
     evt.stageX = Math.round(p1.x);
@@ -133,13 +145,13 @@ class Stage extends Group {
     }
   }
 
-  getObjectUnderPoint(evt: ScriptEvent) {
+  getObjectUnderPoint(evt: StageTouchEvent | ScriptEvent): Node {
     const x = evt.stageX;
     const y = evt.stageY;
     return this._getObjectsUnderPoint(x, y, this.hitCtx) || this;
   }
 
-  private __dispatchEvent(obj: any, evt: any) {
+  private __dispatchEvent(obj: Node | null, evt: StageTouchEvent): void {
     if (!obj) return;
     let mockEvt = new Event();
     mockEvt.stageX = evt.stageX;

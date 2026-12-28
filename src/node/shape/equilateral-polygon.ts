@@ -3,10 +3,10 @@ import Shape from './shape';
 class EquilateralPolygon extends Shape {
   num: number;
   r: number;
-  options: { [x: string]: any };
-  vertex: any;
+  options: ShapeOption;
+  vertex: number[][];
 
-  constructor(num: number, r: number, options: any) {
+  constructor(num: number, r: number, options?: ShapeOption) {
     super();
 
     this.num = num;
@@ -17,11 +17,11 @@ class EquilateralPolygon extends Shape {
     this.initVertex();
   }
 
-  initVertex() {
-    this.vertex.length = [];
+  initVertex(): void {
+    (this.vertex as unknown as { length: number[] }).length = [];
     const num = this.num;
     const r = this.r;
-    let i, startX, startY, newX, newY;
+    let i: number, startX: number, startY: number, newX: number, newY: number;
 
     if (num % 2 === 0) {
       startX = r * Math.cos((2 * Math.PI * 0) / num);
@@ -48,7 +48,7 @@ class EquilateralPolygon extends Shape {
     }
   }
 
-  draw() {
+  draw(): void {
     this.beginPath();
 
     this.moveTo(this.vertex[0][0], this.vertex[0][1]);

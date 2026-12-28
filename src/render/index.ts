@@ -1,28 +1,29 @@
 import Group from '../node/group';
 import Matrix2D from '../geom/matrix2d';
+import Node, { RenderableNode } from '../node/node';
 import Stage from '../node/stage';
 import { Shadow } from '../node/node';
 
 export default class Render {
-  ctx: any;
+  ctx: CanvasContext;
   width: number;
   height: number;
-  constructor(ctx: any, width: number, height: number) {
+  constructor(ctx: CanvasContext, width: number, height: number) {
     this.ctx = ctx;
     this.width = width;
     this.height = height;
   }
 
-  update(stage: Stage) {
+  update(stage: Stage): void {
     this.clear(this.ctx, this.width, this.height);
     this.render(this.ctx, stage);
   }
 
-  clear(ctx: any, width: number, height: number) {
+  clear(ctx: CanvasContext, width: number, height: number): void {
     ctx.clearRect(0, 0, width, height);
   }
 
-  render(ctx: any, o: any) {
+  render(ctx: CanvasContext, o: Node): void {
     let mtx = o._props.matrix;
     o.getMatrix(mtx);
     if (o.children) {
@@ -42,7 +43,7 @@ export default class Render {
     }
   }
 
-  _render(ctx: any, o: any, mtx?: Matrix2D) {
+  _render(ctx: CanvasContext, o: Node, mtx?: Matrix2D): void {
     let mask = o.mask;
     if (mtx) {
       ctx.transform(mtx.a, mtx.b, mtx.c, mtx.d, mtx.tx, mtx.ty);
@@ -82,11 +83,11 @@ export default class Render {
         ctx.restore();
       }
     } else {
-      o.render(ctx);
+      (o as RenderableNode).render(ctx);
     }
   }
 
-  _applyShadow(ctx: any, shadow: Shadow) {
+  _applyShadow(ctx: CanvasContext, shadow: Shadow): void {
     shadow = shadow;
     ctx.shadowColor = shadow.color;
     ctx.shadowOffsetX = shadow.offsetX;

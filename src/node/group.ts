@@ -1,7 +1,7 @@
-import Node from './node';
+import Node, { RenderableNode } from './node';
 
 export default class Group extends Node {
-  children: Array<any>; // Group shape...
+  children: Node[];
   mouseChildren: boolean;
 
   constructor() {
@@ -10,27 +10,27 @@ export default class Group extends Node {
     this.mouseChildren = true;
   }
 
-  add() {
+  add(): void {
     const len = arguments.length;
     for (let i = 0; i < len; i++) {
-      const c = arguments[i];
+      const c: Node = arguments[i];
       const parent = c.parent;
       if (parent) {
-        parent.removeChildAt(parent.children.indexOf(c));
+        parent.removeChildAt!(parent.children!.indexOf(c));
       }
       this.children.push(c);
       c.parent = this;
     }
   }
 
-  addChildAt(child: any, index: number) {
+  addChildAt(child: Node, index: number): void {
     let par = child.parent;
-    par && par.removeChildAt(par.children.indexOf(child));
+    par && par.removeChildAt!(par.children!.indexOf(child));
     child.parent = this;
     this.children.splice(index, 0, child);
   }
 
-  removeChildAt(index: number) {
+  removeChildAt(index: number): void {
     let child = this.children[index];
     if (child) {
       child.parent = null;
@@ -38,13 +38,13 @@ export default class Group extends Node {
     this.children.splice(index, 1);
   }
 
-  replace(current: number, pre: any) {
-    const index = pre.parent.children.indexOf(pre);
+  replace(current: Node, pre: Node): void {
+    const index = pre.parent!.children!.indexOf(pre);
     this.removeChildAt(index);
     this.addChildAt(current, index);
   }
 
-  remove(child: any) {
+  remove(child?: Node | null): void {
     if (!child) return;
     const len = arguments.length;
     let cLen = this.children.length;
@@ -61,20 +61,20 @@ export default class Group extends Node {
     }
   }
 
-  empty() {
+  empty(): void {
     this.children.forEach(child => {
       child.parent = null;
     });
     this.children.length = 0;
   }
 
-  destroy() {
+  destroy(): void {
     this.empty();
-    this.parent && this.parent.destroy();
+    this.parent && this.parent.destroy!();
   }
 
-  _getObjectsUnderPoint(x: number, y: number, hitCtx: any): any {
-    const ctx = hitCtx;
+  _getObjectsUnderPoint(x: number, y: number, hitCtx: CanvasContext | null): Node | null {
+    const ctx = hitCtx!;
     if (!this._testMask(this, x, y, ctx)) {
       return null;
     }
@@ -99,7 +99,7 @@ export default class Group extends Node {
         if (hitBox) {
           let mtxClone = mtx.clone();
           child.setBounds(hitBox[0], hitBox[1], hitBox[2], hitBox[3]);
-          let bounds = child._getBounds(mtxClone, true);
+          let bounds = child._getBounds(mtxClone, true)!;
           let AABB = [bounds.x, bounds.y, bounds.width, bounds.height];
           if (!this.checkPointInAABB(x, y, AABB)) {
             continue;
@@ -116,7 +116,7 @@ export default class Group extends Node {
 
         ctx.globalAlpha = props.alpha;
         ctx.setTransform(mtx.a, mtx.b, mtx.c, mtx.d, mtx.tx - x, mtx.ty - y);
-        child.render(ctx);
+        (child as RenderableNode).render(ctx);
 
         if (!this._testHit(ctx)) {
           continue;
@@ -129,8 +129,8 @@ export default class Group extends Node {
     return null;
   }
 
-  _testMask(target: any, x: number, y: number, hitCtx: any) {
-    const ctx = hitCtx;
+  _testMask(target: Node, x: number, y: number, hitCtx: CanvasContext | null): boolean {
+    const ctx = hitCtx!;
     const mask = target.mask;
     if (!mask) {
       return true;
@@ -153,11 +153,11 @@ export default class Group extends Node {
     return true;
   }
 
-  _testHit(ctx: any) {
+  _testHit(ctx: CanvasContext): boolean {
     return ctx.getImageData(0, 0, 1, 1).data[3] > 1;
   }
 
-  checkPointInAABB(x: number, y: number, AABB: number[]) {
+  checkPointInAABB(x: number, y: number, AABB: number[]): boolean {
     let minX = AABB[0];
     if (x < minX) return false;
     let minY = AABB[1];

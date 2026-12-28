@@ -1,14 +1,10 @@
 import Shape from './shape';
 
-interface optionInterface {
-  [x: string]: string | number;
-}
-
 class Rect extends Shape {
   width: number;
   height: number;
-  option: optionInterface;
-  constructor(width: number, height: number, option: optionInterface) {
+  option: ShapeOption;
+  constructor(width: number, height: number, option?: ShapeOption) {
     super();
 
     this.width = width;
@@ -16,7 +12,7 @@ class Rect extends Shape {
     this.option = option || {};
   }
 
-  draw() {
+  draw(): void {
     if (this.option.fillStyle) {
       this.fillStyle(this.option.fillStyle);
       this.fillRect(0, 0, this.width, this.height);

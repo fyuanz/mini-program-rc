@@ -1,8 +1,14 @@
 import Shape from './shape';
 
+interface ArrowPathOption extends ShapeOption {
+  headSize?: number;
+}
+
 class ArrowPath extends Shape {
-  [x: string]: any;
-  constructor(path: any, option: any) {
+  path: TouchPoint[];
+  option: ArrowPathOption;
+
+  constructor(path: TouchPoint[], option?: ArrowPathOption) {
     super();
 
     this.path = path;
@@ -16,7 +22,7 @@ class ArrowPath extends Shape {
     );
   }
 
-  draw() {
+  draw(): void {
     const path = this.path;
     this.beginPath();
     const len = path.length;
@@ -33,11 +39,11 @@ class ArrowPath extends Shape {
     this.stroke();
   }
 
-  drawArrow(fromX: number, fromY: number, toX: number, toY: number, theta: number) {
+  drawArrow(fromX: number, fromY: number, toX: number, toY: number, theta: number): void {
     let angle = (Math.atan2(fromY - toY, fromX - toX) * 180) / Math.PI,
       angle1 = ((angle + theta) * Math.PI) / 180,
       angle2 = ((angle - theta) * Math.PI) / 180,
-      hs = this.option.headSize,
+      hs = this.option.headSize!,
       topX = hs * Math.cos(angle1),
       topY = hs * Math.sin(angle1),
       botX = hs * Math.cos(angle2),

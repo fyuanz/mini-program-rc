@@ -11,7 +11,7 @@ export interface ScriptEvent {
   dy: number;
   type: string;
   bubbles: boolean;
-  originalEvent: any;
+  originalEvent: unknown;
   cancelBubble: boolean;
   target: Node;
   stopPropagation: () => void;
@@ -24,7 +24,7 @@ export default class Event implements ScriptEvent {
   dy!: number;
   [_type]: string;
   [_bubbles]: boolean;
-  [_originalEvent]: any;
+  [_originalEvent]: unknown;
   cancelBubble: boolean;
   target!: Node;
 
@@ -35,31 +35,31 @@ export default class Event implements ScriptEvent {
     this.cancelBubble = false;
   }
 
-  stopPropagation() {
+  stopPropagation(): void {
     this.cancelBubble = true;
   }
 
-  get type() {
+  get type(): string {
     return this[_type];
   }
 
-  set type(value) {
+  set type(value: string) {
     this[_type] = value;
   }
 
-  get originalEvent() {
+  get originalEvent(): unknown {
     return this[_originalEvent];
   }
 
-  set originalEvent(value) {
+  set originalEvent(value: unknown) {
     this[_originalEvent] = value;
   }
 
-  get bubbles() {
+  get bubbles(): boolean {
     return this[_bubbles];
   }
 
-  set bubbles(value) {
+  set bubbles(value: boolean) {
     this[_bubbles] = value;
   }
 }

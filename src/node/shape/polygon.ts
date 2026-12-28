@@ -1,9 +1,17 @@
 import Shape from './shape';
 
+interface PolygonOptions {
+  strokeColor?: string;
+  fillColor?: string;
+}
+
 class Polygon extends Shape {
-  [x: string]: any;
-  
-  constructor(vertex: any, options: any) {
+  vertex: number[][];
+  options: PolygonOptions;
+  strokeColor?: string;
+  fillColor?: string;
+
+  constructor(vertex?: number[][], options?: PolygonOptions) {
     super();
 
     this.vertex = vertex || [];
@@ -12,7 +20,7 @@ class Polygon extends Shape {
     this.fillColor = this.options.fillColor;
   }
 
-  draw() {
+  draw(): void {
     this.clear().beginPath();
     this.strokeStyle(this.strokeColor);
     this.moveTo(this.vertex[0][0], this.vertex[0][1]);
@@ -21,13 +29,6 @@ class Polygon extends Shape {
       this.lineTo(this.vertex[i][0], this.vertex[i][1]);
     }
     this.closePath();
-    // 路径闭合
-    //  if (this.options.strokeStyle) {
-    //    this.strokeStyle = strokeStyle;
-    // this.lineWidth(this.options.width);
-    // this.lineJoin('round');
-    // this.stroke();
-    //  }
     if (this.strokeColor) {
       this.strokeStyle(this.strokeColor);
       this.stroke();

@@ -1,9 +1,20 @@
 import Node from './node';
 
-class Text extends Node {
-  [s: string]: any;
+interface TextOption {
+  font?: string;
+  color?: string;
+  textAlign?: string;
+  baseline?: string;
+}
 
-  constructor(text: string, option: any) {
+class Text extends Node {
+  text: string;
+  font: string;
+  color: string;
+  textAlign: string;
+  baseline: string;
+
+  constructor(text: string, option?: TextOption) {
     super();
     this.text = text;
     option = option || {};
@@ -13,7 +24,7 @@ class Text extends Node {
     this.baseline = option.baseline || 'top';
   }
 
-  render(ctx: any) {
+  render(ctx: CanvasContext): void {
     ctx.font = this.font;
     ctx.fillStyle = this.color;
     ctx.textAlign = this.textAlign;

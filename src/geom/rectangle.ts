@@ -7,7 +7,7 @@ class Rectangle {
     this.setValues(x, y, width, height);
   }
 
-  setValues(x?: number, y?: number, width?: number, height?: number) {
+  setValues(x?: number, y?: number, width?: number, height?: number): this {
     this.x = x || 0;
     this.y = y || 0;
     this.width = width || 0;
@@ -15,7 +15,7 @@ class Rectangle {
     return this;
   }
 
-  extend(x: number, y: number, width: number, height: number) {
+  extend(x: number, y: number, width: number, height: number): this {
     width = width || 0;
     height = height || 0;
     if (x + width > this.x + this.width) {
@@ -35,11 +35,11 @@ class Rectangle {
     return this;
   }
 
-  copy(rectangle: Rectangle) {
+  copy(rectangle: Rectangle): this {
     return this.setValues(rectangle.x, rectangle.y, rectangle.width, rectangle.height);
   }
 
-  contains(x: number, y: number, width: number, height: number) {
+  contains(x: number, y: number, width?: number, height?: number): boolean {
     width = width || 0;
     height = height || 0;
     return (
@@ -50,11 +50,11 @@ class Rectangle {
     );
   }
 
-  isEmpty() {
+  isEmpty(): boolean {
     return this.width <= 0 || this.height <= 0;
   }
 
-  clone() {
+  clone(): Rectangle {
     return new Rectangle(this.x, this.y, this.width, this.height);
   }
 }

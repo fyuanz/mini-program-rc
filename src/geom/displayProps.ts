@@ -11,8 +11,8 @@ export default class DisplayProps {
   constructor(
     visible?: boolean,
     alpha?: number,
-    shadow?: Shadow,
-    compositeOperation?: string,
+    shadow?: Shadow | null,
+    compositeOperation?: string | null,
     matrix?: Matrix2D
   ) {
     this.setValue(visible, alpha, shadow, compositeOperation, matrix);
@@ -21,10 +21,10 @@ export default class DisplayProps {
   setValue(
     visible?: boolean,
     alpha?: number,
-    shadow?: Shadow,
-    compositeOperation?: string,
+    shadow?: Shadow | null,
+    compositeOperation?: string | null,
     matrix?: Matrix2D
-  ) {
+  ): this {
     this.visible = visible == null ? true : !!visible;
     this.alpha = alpha == null ? 1 : alpha;
     this.shadow = shadow || null;
@@ -36,10 +36,10 @@ export default class DisplayProps {
   append(
     visible: boolean,
     alpha: number,
-    shadow: Shadow,
-    compositeOperation: string,
+    shadow: Shadow | null,
+    compositeOperation: string | null,
     matrix?: Matrix2D
-  ) {
+  ): this {
     this.alpha *= alpha;
     this.shadow = shadow || this.shadow;
     this.compositeOperation = compositeOperation || this.compositeOperation;
@@ -54,7 +54,7 @@ export default class DisplayProps {
     shadow: Shadow | null,
     compositeOperation: string | null,
     matrix?: Matrix2D
-  ) {
+  ): this {
     this.alpha *= alpha;
     this.shadow = this.shadow || shadow;
     this.compositeOperation = this.compositeOperation || compositeOperation;
@@ -63,7 +63,7 @@ export default class DisplayProps {
     return this;
   }
 
-  identity() {
+  identity(): this {
     this.visible = true;
     this.alpha = 1;
     this.shadow = this.compositeOperation = null;

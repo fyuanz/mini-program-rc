@@ -1,9 +1,19 @@
 import Shape from './shape';
 
+interface RoundedRectOption extends ShapeOption {
+  lt?: boolean;
+  rt?: boolean;
+  lb?: boolean;
+  rb?: boolean;
+}
+
 class RoundedRect extends Shape {
-  [x: string]: any;
-  
-  constructor(width: number, height: number, r: number, option: any) {
+  option: RoundedRectOption;
+  r: number;
+  width: number;
+  height: number;
+
+  constructor(width: number, height: number, r: number, option?: RoundedRectOption) {
     super();
     this.option = Object.assign(
       {
@@ -20,7 +30,7 @@ class RoundedRect extends Shape {
     this.height = height;
   }
 
-  draw() {
+  draw(): void {
     const width = this.width,
       height = this.height,
       r = this.r;

@@ -3,16 +3,16 @@ import Shape from './shape';
 class Ellipse extends Shape {
   width: number;
   height: number;
-  option: { [x: string]: any };
+  option: ShapeOption;
 
-  constructor(width: number, height: number, option: any) {
+  constructor(width: number, height: number, option?: ShapeOption) {
     super();
     this.option = option || {};
     this.width = width;
     this.height = height;
   }
 
-  draw() {
+  draw(): void {
     const w = this.width;
     const h = this.height;
     const k = 0.5522848;

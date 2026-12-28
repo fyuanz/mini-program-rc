@@ -1,21 +1,13 @@
 import Node from './node';
 
-interface Img {
-  [x: string]: any;
-}
-
-interface Cache {
-  [x: string]: any;
-}
-
 class Bitmap extends Node {
-  img: Img;
+  img: WeappImage;
   rect: number[];
   width: number;
   height: number;
-  static cache: Cache;
+  static cache: Record<string, WeappImage>;
 
-  constructor(img: Img) {
+  constructor(img: WeappImage) {
     super();
     if (Bitmap.cache[img.src]) {
       this.img = Bitmap.cache[img.src];
@@ -31,7 +23,7 @@ class Bitmap extends Node {
     }
   }
 
-  render(ctx: any) {
+  render(ctx: CanvasContext): void {
     let rect = this.rect;
     ctx.drawImage(this.img, rect[0], rect[1], rect[2], rect[3], 0, 0, rect[2], rect[3]);
   }

@@ -24,11 +24,18 @@ export interface Shadow {
   blur: number;
 }
 
+export interface RenderableNode extends Node {
+  render(ctx: CanvasContext): void;
+}
+
 export default class Node {
-  parent: this | null;
+  parent: Node | null;
   [_eventListeners]: EventListeners;
   [_captureEventListeners]: EventListeners;
   id: number;
+  children?: Node[];
+  removeChildAt?(index: number): void;
+  destroy?(): void;
 
   x: number;
   y: number;
@@ -54,7 +61,7 @@ export default class Node {
   hitBox: Array<number> | null;
   ignoreHit: boolean;
 
-  ___instanceof!: string;
+  ___instanceof?: string;
 
   constructor() {
     this[_eventListeners] = {};
@@ -89,8 +96,8 @@ export default class Node {
     this.ignoreHit = false;
   }
 
-  get stage() {
-    let o = this;
+  get stage(): Node | null {
+    let o: Node = this;
     while (o.parent) {
       o = o.parent;
     }
@@ -98,23 +105,23 @@ export default class Node {
     return null;
   }
 
-  get scale() {
+  get scale(): number {
     return this.scaleX;
   }
 
-  set scale(scale) {
+  set scale(scale: number) {
     this.scaleX = this.scaleY = scale;
   }
 
-  isVisible() {
+  isVisible(): boolean {
     return this.visible && this.alpha > 0 && this.scaleX !== 0 && this.scaleY !== 0;
   }
 
-  clip(graphics: Graphics) {
+  clip(graphics: Graphics): void {
     this.mask = graphics;
   }
 
-  unclip() {
+  unclip(): void {
     this.mask = null;
   }
 
@@ -128,7 +135,7 @@ export default class Node {
     skewY: number,
     regX: number,
     regY: number
-  ) {
+  ): this {
     this.x = x || 0;
     this.y = y || 0;
     this.scaleX = scaleX == null ? 1 : scaleX;
@@ -141,8 +148,8 @@ export default class Node {
     return this;
   }
 
-  getMatrix(matrix: Matrix2D) {
-    let o = this;
+  getMatrix(matrix?: Matrix2D): Matrix2D {
+    let o: Node = this;
     let mtx = matrix || new Matrix2D();
     return (
       mtx.identity() &&
@@ -160,8 +167,8 @@ export default class Node {
     );
   }
 
-  getConcatenatedMatrix(matrix: Matrix2D) {
-    let o: this | null = this;
+  getConcatenatedMatrix(matrix: Matrix2D): Matrix2D {
+    let o: Node | null = this;
     let mtx = this.getMatrix(matrix);
     while ((o = o.parent)) {
       mtx.prependMatrix(o.getMatrix(o._props.matrix));
@@ -169,9 +176,9 @@ export default class Node {
     return mtx;
   }
 
-  getConcatenatedDisplayProps(props?: DisplayProps) {
+  getConcatenatedDisplayProps(props?: DisplayProps): DisplayProps {
     props = props ? props.identity() : new DisplayProps();
-    let o: this | null = this;
+    let o: Node | null = this;
     let mtx = o.getMatrix(props.matrix);
     do {
       props.prepend(o.visible, o.alpha, o.shadow, o.compositeOperation);
@@ -182,14 +189,14 @@ export default class Node {
     return props;
   }
 
-  getBounds() {
+  getBounds(): Rectangle | null {
     if (this._bounds) {
       return this._rectangle.copy(this._bounds);
     }
     return null;
   }
 
-  setBounds(x: number | null, y: number, width: number, height: number) {
+  setBounds(x: number | null, y: number, width: number, height: number): void {
     if (x === null) {
       this._bounds = x;
       return;
@@ -197,15 +204,19 @@ export default class Node {
     this._bounds = (this._bounds || new Rectangle()).setValues(x, y, width, height);
   }
 
-  getTransformedBounds() {
+  getTransformedBounds(): Rectangle | null {
     return this._getBounds();
   }
 
-  _getBounds(matrix?: Matrix2D, ignoreTransform?: boolean) {
+  _getBounds(matrix?: Matrix2D, ignoreTransform?: boolean): Rectangle | null {
     return this._transformBounds(this.getBounds(), matrix, ignoreTransform);
   }
 
-  _transformBounds(bounds: Rectangle | null, matrix: Matrix2D, ignoreTransform?: boolean) {
+  _transformBounds(
+    bounds: Rectangle | null,
+    matrix?: Matrix2D,
+    ignoreTransform?: boolean
+  ): Rectangle | null {
     if (!bounds) {
       return bounds;
     }
@@ -270,11 +281,11 @@ export default class Node {
     return bounds.setValues(minX, minY, maxX - minX, maxY - minY);
   }
 
-  on(type: string, listener: (event: ScriptEvent) => void, options?: EventOptions | boolean) {
+  on(type: string, listener: (event: ScriptEvent) => void, options?: EventOptions | boolean): void {
     this.addEventListener(type, listener, options);
   }
 
-  off(type: string, listener: (event: ScriptEvent) => void, options?: EventOptions | boolean) {
+  off(type: string, listener: (event: ScriptEvent) => void, options?: EventOptions | boolean): void {
     this.removeEventListener(type, listener, options);
   }
 
@@ -282,7 +293,7 @@ export default class Node {
     type: string,
     listener: (event: ScriptEvent) => void,
     options?: EventOptions | boolean
-  ) {
+  ): this {
     if (typeof options === 'boolean') options = { capture: options };
     const { capture, once } = options || {};
     const eventListeners = capture ? _captureEventListeners : _eventListeners;
@@ -295,7 +306,7 @@ export default class Node {
     type: string,
     listener: (event: ScriptEvent) => void,
     options?: EventOptions | boolean
-  ) {
+  ): this {
     if (typeof options === 'boolean') options = { capture: options };
     const { capture } = options || {};
     const eventListeners = capture ? _captureEventListeners : _eventListeners;
@@ -313,17 +324,16 @@ export default class Node {
     return this;
   }
 
-  dispatchEvent(event: ScriptEvent) {
+  dispatchEvent(event: ScriptEvent): void {
     event.target = this;
     const type = event.type;
-    const elements = [this];
+    const elements: Node[] = [this];
     let parent = this.parent;
     while (event.bubbles && parent) {
       elements.push(parent);
       parent = parent.parent;
     }
 
-    // capture phase
     for (let i = elements.length - 1; i >= 0; i--) {
       const element = elements[i];
       const listeners = element[_captureEventListeners] && element[_captureEventListeners][type];
@@ -338,7 +348,6 @@ export default class Node {
       if (!event.bubbles && event.cancelBubble) break;
     }
 
-    // bubbling
     if (!event.cancelBubble) {
       for (let i = 0; i < elements.length; i++) {
         const element = elements[i];

@@ -1,9 +1,12 @@
 import Shape from './shape';
 
 class Sector extends Shape {
-  [x: string]: any;
+  option: ShapeOption;
+  r: number;
+  from: number;
+  to: number;
 
-  constructor(r: number, from: number, to: number, option: any) {
+  constructor(r: number, from: number, to: number, option?: ShapeOption) {
     super();
 
     this.option = option || {};
@@ -12,7 +15,7 @@ class Sector extends Shape {
     this.to = to;
   }
 
-  draw() {
+  draw(): void {
     this.beginPath()
       .moveTo(0, 0)
       .arc(0, 0, this.r, this.from, this.to)

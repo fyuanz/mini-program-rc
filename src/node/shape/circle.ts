@@ -1,15 +1,11 @@
 import Shape from './shape';
 
-interface optionInterface {
-  [x: string]: string | number;
-}
-
 class Circle extends Shape {
   r: number;
-  option: optionInterface;
+  option: ShapeOption;
   _dp: number;
 
-  constructor(r: number, option: optionInterface) {
+  constructor(r: number, option?: ShapeOption) {
     super();
     this.option = option || {};
     this.r = r;
@@ -17,7 +13,7 @@ class Circle extends Shape {
     this._dp = Math.PI * 2;
   }
 
-  public draw() {
+  public draw(): void {
     this.beginPath();
     this.arc(0, 0, this.r, 0, this._dp, false);
 
