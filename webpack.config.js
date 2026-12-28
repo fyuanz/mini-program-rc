@@ -1,5 +1,4 @@
 const path = require('path');
-const { CleanWebpackPlugin } = require('clean-webpack-plugin');
 
 const devtool = process.env.NODE_ENV === 'production' ? false : 'inline-source-map';
 
@@ -20,15 +19,15 @@ module.exports = {
   devtool: devtool,
   mode: 'development',
   devServer: {
-    contentBase: './dist'
+    static: './dist'
   },
-  plugins: [new CleanWebpackPlugin()],
   output: {
     library: 'miniProgramRC',
     libraryTarget: 'umd',
     filename: '[name].js',
     path: path.resolve(__dirname, devtool ? 'weapp/lib' : 'dist'),
     umdNamedDefine: true,
-    globalObject: 'this'
+    globalObject: 'this',
+    clean: true
   }
 };

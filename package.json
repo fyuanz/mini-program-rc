@@ -13,14 +13,13 @@
   "author": "fyuanz",
   "license": "MIT",
   "devDependencies": {
-    "clean-webpack-plugin": "^3.0.0",
     "cross-env": "^7.0.2",
-    "ts-loader": "^8.0.1",
+    "ts-loader": "^9.6.2",
     "tsx": "^4.23.16",
-    "typescript": "^3.9.7",
-    "webpack": "^4.43.0",
-    "webpack-cli": "^3.3.12",
-    "webpack-dev-server": "^3.11.0"
+    "typescript": "^5.9.3",
+    "webpack": "^5.114.4",
+    "webpack-cli": "^5.1.4",
+    "webpack-dev-server": "^5.2.7"
   },
   "repository": {
     "type": "git",
