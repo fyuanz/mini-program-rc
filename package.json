@@ -1,7 +1,7 @@
 {
   "name": "mini-program-rc",
   "version": "1.2.0",
-  "description": "",
+  "description": "一个轻量级的微信小程序 Canvas (type=\"2d\") 渲染引擎",
   "main": "dist/main.js",
   "scripts": {
     "test": "tsx --test tests/contract.test.ts tests/geom.test.ts tests/node.test.ts tests/render.test.ts tests/group.test.ts tests/shapes.test.ts tests/stage.test.ts tests/golden.test.ts",
