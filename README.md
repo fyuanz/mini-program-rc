@@ -1,12 +1,12 @@
 # mini-program-rc [![](https://img.shields.io/npm/v/mini-program-rc)](https://www.npmjs.com/package/mini-program-rc)
 
-一个轻量级的微信小程序 Canvas (type="2d") 渲染引擎
+一个轻量级的微信小程序 Canvas (type="2d") 与 Web 浏览器 Canvas 2D 渲染引擎
 
 ## 特性
 
-- 高性能且松耦合的渲染架构
+- 高性能且松耦合的跨平台渲染架构，支持微信小程序 Canvas 2D 与 Web 浏览器 Canvas 2D
 - 超轻量级的代码体积
-- 基于微信小程序 Canvas 2D，按设备像素比缩放适配高清显示
+- 基于微信小程序 / Web 浏览器 Canvas 2D，按设备像素比缩放适配高清显示
 - 树状元素管理与 Group 嵌套，支持 transform、alpha、compositeOperation 等属性继承
 - 像素级事件体系，支持 tap、touchstart/touchmove/touchend 与单指 drag
 - 支持可变形的 clip 裁剪，以及不叠加祖辈 transform 的 fixed 定位
@@ -21,6 +21,7 @@
 ## 快捷访问
 
 - [一分钟入门使用](#一分钟入门使用)
+- [Web 端使用](#web-端使用)
 - [查看项目示例或二次开发](#查看项目示例或二次开发)
 - [内置对象](#内置对象)
   - [Group](#group)
@@ -209,6 +210,55 @@ stage.add(group);
 stage.update();
 ```
 
+## Web 端使用
+
+Web 浏览器直接使用原生 HTMLCanvasElement（Canvas 2D），按 `window.devicePixelRatio` 缩放适配高清显示。
+
+引入方式一：UMD script 标签（全局入口为 `window.miniProgramRC.default`）：
+
+```html
+<script src="./dist/main.js"></script>
+<script>
+  const { Stage, Rect } = window.miniProgramRC.default;
+</script>
+```
+
+引入方式二：bundler 中通过 npm 引入：
+
+```JavaScript
+import mprc from 'mini-program-rc';
+const { Stage, Rect } = mprc;
+```
+
+页面中放置渲染 canvas 与一个隐藏的 hit-canvas（用于像素级命中检测）：
+
+```html
+<canvas id="canvas" style="width: 375px; height: 300px"></canvas>
+<canvas id="hitCanvas" style="position: fixed; top: -9999px; left: -9999px"></canvas>
+```
+
+初始化并绑定 DOM 触摸事件（`clientX` / `clientY` 会依据 `getBoundingClientRect()` 自动换算为 Stage 坐标，无需手工转换）：
+
+```JavaScript
+const canvas = document.querySelector('#canvas');
+const hitCanvas = document.querySelector('#hitCanvas');
+const stage = new Stage(document.querySelector('#canvas'), 375, 300);
+stage.setHitCanvas(hitCanvas);
+
+const rect = new Rect(100, 100, { fillStyle: '#f4862c' });
+rect.hitBox = [0, 0, 100, 100];
+stage.add(rect);
+stage.update();
+
+canvas.addEventListener('touchstart', event => stage.touchStartHandler(event));
+canvas.addEventListener('touchmove', event => stage.touchMoveHandler(event));
+canvas.addEventListener('touchend', event => stage.touchEndHandler(event));
+
+window.addEventListener('beforeunload', () => stage.stop());
+```
+
+页面卸载时请调用 `stage.stop()`（若启用了 `stage.start()` 帧循环，务必停止以避免后台持续运行）。
+
 ## 查看项目示例或二次开发
 
 `npm run watch`
@@ -288,7 +338,7 @@ stage.update();
 
 ##### start
 
-启动基于 `container.requestAnimationFrame` 的内置帧循环，逐帧推进子树中所有 `playing === true` 的 Sprite 并渲染；默认不开启，重复调用幂等。宿主缺少 `requestAnimationFrame` / `cancelAnimationFrame` 时会抛出错误。
+启动内置帧循环，优先使用 `container.requestAnimationFrame`，Web 浏览器下回退全局 `requestAnimationFrame`，逐帧推进子树中所有 `playing === true` 的 Sprite 并渲染；默认不开启，重复调用幂等。宿主缺少 `requestAnimationFrame` / `cancelAnimationFrame` 时会抛出错误。
 
 ```JavaScript
 stage.start();
@@ -757,15 +807,15 @@ stage.update();
 
 对手势相关事件有良好的支持，内置拖拽功能，支持矩形边界和像素级边界两种选择方式；命中检测基于 hit-canvas 像素判定，目前仅支持单指拖拽，不支持多点触控手势。
 
-帧循环按需启停：默认关闭，静态内容在状态变化时调用 `stage.update()` 即可；连续动画调用 `stage.start()` 自动驱动，页面退出时用 `stage.stop()` 停止。引擎保持轻量，渲染采用全量重绘，不提供离屏缓存、碰撞检测与物理系统——海报、图表、交互界面和元素规模可控的轻量游戏通常不需要这些能力；若要开发大量对象高频运动的实时动作游戏，更适合选用带缓存与物理能力的游戏引擎。
+帧循环按需启停：默认关闭，静态内容在状态变化时调用 `stage.update()` 即可；连续动画调用 `stage.start()` 自动驱动，页面退出时用 `stage.stop()` 停止。引擎保持轻量，不提供离屏缓存、碰撞检测与物理系统;
 
 项目对 canvas 的初始化采用显式设置宽高和通过缩放适应像素密度，显示高清。
 
 ## 注意事项
 
-- _本项目仅支持微信小程序 canvas 2D（基础库 2.9.0 以上版本）_
+- _本项目支持微信小程序 canvas 2D（基础库 2.9.0 以上版本）与 Web 浏览器 Canvas 2D_
 
-- _该项目初始化传入参数为 canvas 对象而不是 ID，所以应获取 canvas 对象后初始化，具体请查看示例代码_
+- _该项目初始化传入参数为 canvas 对象而不是 ID，所以应获取 canvas 对象后初始化，具体请查看示例代码（Web 端即 `document.querySelector('canvas')` 得到的元素）_
 
 ## License
 
