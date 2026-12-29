@@ -4,7 +4,7 @@
 
 ## 特性
 
-- 高性能且松耦合的跨平台渲染架构，支持微信小程序 Canvas 2D 与 Web 浏览器 Canvas 2D
+- 高性能且松耦合的渲染架构
 - 超轻量级的代码体积
 - 基于微信小程序 / Web 浏览器 Canvas 2D，按设备像素比缩放适配高清显示
 - 树状元素管理与 Group 嵌套，支持 transform、alpha、compositeOperation 等属性继承
@@ -242,7 +242,7 @@ const { Stage, Rect } = mprc;
 ```JavaScript
 const canvas = document.querySelector('#canvas');
 const hitCanvas = document.querySelector('#hitCanvas');
-const stage = new Stage(document.querySelector('#canvas'), 375, 300);
+const stage = new Stage(canvas, 375, 300);
 stage.setHitCanvas(hitCanvas);
 
 const rect = new Rect(100, 100, { fillStyle: '#f4862c' });
@@ -807,7 +807,7 @@ stage.update();
 
 对手势相关事件有良好的支持，内置拖拽功能，支持矩形边界和像素级边界两种选择方式；命中检测基于 hit-canvas 像素判定，目前仅支持单指拖拽，不支持多点触控手势。
 
-帧循环按需启停：默认关闭，静态内容在状态变化时调用 `stage.update()` 即可；连续动画调用 `stage.start()` 自动驱动，页面退出时用 `stage.stop()` 停止。引擎保持轻量，不提供离屏缓存、碰撞检测与物理系统;
+帧循环按需启停：默认关闭，静态内容在状态变化时调用 `stage.update()` 即可；连续动画调用 `stage.start()` 自动驱动，页面退出时用 `stage.stop()` 停止。引擎保持轻量，渲染采用全量重绘，不提供离屏缓存、碰撞检测与物理系统——海报、图表、交互界面和元素规模可控的轻量游戏通常不需要这些能力；若要开发大量对象高频运动的实时动作游戏，更适合选用带缓存与物理能力的游戏引擎。
 
 项目对 canvas 的初始化采用显式设置宽高和通过缩放适应像素密度，显示高清。
 
