@@ -33,6 +33,7 @@
       - [getTextWidth](#getTextWidth)
       - [loadImage](#loadImage)
   - [Bitmap](#bitmap)
+  - [Sprite](#sprite)
   - [Text](#text)
   - [Graphics](#graphics)
   - [Shape](#shape)
@@ -320,6 +321,21 @@ clipPath.y = 50;
 bitmap.clip(clipPath);
 stage.add(bitmap);
 stage.update()
+```
+
+### Sprite
+
+Sprite 继承自 Bitmap，按顺序播放传入的 Image 数组，`frameRate` 默认为 12，`loop` 默认为 true。时间由调用方传入（单位毫秒），Sprite 不自行计时。
+
+```JavaScript
+const sprite = new Sprite(frames, { frameRate: 12, loop: true });
+sprite.play();
+stage.add(sprite);
+
+function tick(dt) {
+  sprite.update(dt);
+  stage.update();
+}
 ```
 
 ### Text
@@ -615,7 +631,6 @@ stage.update();
 ### 暂不支持的功能
 
 - 不支持 Fixed 属性
-- 不支持帧动画：可通过 `loadImage` 与 `Bitmap` 自行切换图片实现
 - 不支持 SVG Path 渲染：矢量绘制请使用 `Graphics` 和内置 Shape
 - 不支持滤镜（`filter`）：支持 `shadow` 与 `compositeOperation`
 
@@ -629,7 +644,6 @@ stage.update();
 
 ## To do
 
-- 帧动画：基于 `Bitmap` 的序列帧播放能力
 - 随包发布 TypeScript 类型声明文件
 
 ## License

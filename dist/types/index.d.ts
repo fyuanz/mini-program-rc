@@ -13,6 +13,7 @@ import Ellipse from './node/shape/ellipse';
 import Polygon from './node/shape/polygon';
 import Sector from './node/shape/sector';
 import EquilateralPolygon from './node/shape/equilateral-polygon';
+import Sprite from './node/sprite';
 import * as utils from './utils/util';
 declare const mprc: {
     Render: typeof Render;
@@ -31,5 +32,6 @@ declare const mprc: {
     Sector: typeof Sector;
     EquilateralPolygon: typeof EquilateralPolygon;
     loadImage: typeof utils.loadImage;
+    Sprite: typeof Sprite;
 };
 export default mprc;

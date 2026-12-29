@@ -25,7 +25,8 @@ const EXPORT_KEYS = [
   'Polygon',
   'Sector',
   'EquilateralPolygon',
-  'loadImage'
+  'loadImage',
+  'Sprite'
 ];
 
 const PROTO_METHODS: Record<string, string[]> = {
@@ -94,7 +95,8 @@ const PROTO_METHODS: Record<string, string[]> = {
   Ellipse: ['draw'],
   Polygon: ['draw'],
   Sector: ['draw'],
-  EquilateralPolygon: ['initVertex', 'draw']
+  EquilateralPolygon: ['initVertex', 'draw'],
+  Sprite: ['play', 'pause', 'stop', 'gotoAndStop', 'update', '_applyFrame']
 };
 
 const CTOR_ARITY: Record<string, number> = {
@@ -113,7 +115,8 @@ const CTOR_ARITY: Record<string, number> = {
   Polygon: 2,
   Sector: 4,
   EquilateralPolygon: 3,
-  loadImage: 2
+  loadImage: 2,
+  Sprite: 2
 };
 
 const BASE_OWN = [
@@ -170,7 +173,8 @@ const OWN_KEYS: Record<string, string[]> = {
   Polygon: [...GRAPHICS_OWN, 'vertex', 'options', 'strokeColor', 'fillColor'],
   EquilateralPolygon: [...GRAPHICS_OWN, 'num', 'r', 'options', 'vertex'],
   Text: [...BASE_OWN, 'text', 'font', 'color', 'textAlign', 'baseline'],
-  Bitmap: [...BASE_OWN, 'img', 'rect', 'width', 'height']
+  Bitmap: [...BASE_OWN, 'img', 'rect', 'width', 'height'],
+  Sprite: [...BASE_OWN, 'img', 'rect', 'width', 'height', 'frames', 'frameRate', 'loop', 'currentFrame', 'playing', '_elapsed']
 };
 
 function instantiate(name: string): any {
@@ -213,6 +217,8 @@ function instantiate(name: string): any {
       return new mprc.Sector(10, 0, 1);
     case 'EquilateralPolygon':
       return new mprc.EquilateralPolygon(3, 10);
+    case 'Sprite':
+      return new mprc.Sprite([{ width: 10, height: 20 }]);
     default:
       throw new Error('unknown export ' + name);
   }

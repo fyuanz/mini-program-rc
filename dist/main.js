@@ -496,6 +496,7 @@ var ellipse_1 = __importDefault(__webpack_require__(/*! ./node/shape/ellipse */ 
 var polygon_1 = __importDefault(__webpack_require__(/*! ./node/shape/polygon */ "./src/node/shape/polygon.ts"));
 var sector_1 = __importDefault(__webpack_require__(/*! ./node/shape/sector */ "./src/node/shape/sector.ts"));
 var equilateral_polygon_1 = __importDefault(__webpack_require__(/*! ./node/shape/equilateral-polygon */ "./src/node/shape/equilateral-polygon.ts"));
+var sprite_1 = __importDefault(__webpack_require__(/*! ./node/sprite */ "./src/node/sprite.ts"));
 var utils = __importStar(__webpack_require__(/*! ./utils/util */ "./src/utils/util.ts"));
 var mprc = {
     Render: index_1.default,
@@ -513,7 +514,8 @@ var mprc = {
     Polygon: polygon_1.default,
     Sector: sector_1.default,
     EquilateralPolygon: equilateral_polygon_1.default,
-    loadImage: utils.loadImage
+    loadImage: utils.loadImage,
+    Sprite: sprite_1.default
 };
 exports["default"] = mprc;
 
@@ -1929,6 +1931,118 @@ var Shape = /** @class */ (function (_super) {
     return Shape;
 }(graphics_1.default));
 exports["default"] = Shape;
+
+
+/***/ },
+
+/***/ "./src/node/sprite.ts"
+/*!****************************!*\
+  !*** ./src/node/sprite.ts ***!
+  \****************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __extends = (this && this.__extends) || (function () {
+    var extendStatics = function (d, b) {
+        extendStatics = Object.setPrototypeOf ||
+            ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
+            function (d, b) { for (var p in b) if (Object.prototype.hasOwnProperty.call(b, p)) d[p] = b[p]; };
+        return extendStatics(d, b);
+    };
+    return function (d, b) {
+        if (typeof b !== "function" && b !== null)
+            throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+        extendStatics(d, b);
+        function __() { this.constructor = d; }
+        d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+    };
+})();
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+var bitmap_1 = __importDefault(__webpack_require__(/*! ./bitmap */ "./src/node/bitmap.ts"));
+var Sprite = /** @class */ (function (_super) {
+    __extends(Sprite, _super);
+    function Sprite(frames, options) {
+        var _this = this;
+        if (frames.length === 0) {
+            throw new Error('Sprite requires at least one frame');
+        }
+        options = options || {};
+        var frameRate = options.frameRate === undefined ? 12 : options.frameRate;
+        if (!(frameRate > 0) || !isFinite(frameRate)) {
+            throw new Error('Sprite frameRate must be positive');
+        }
+        var loop = options.loop === undefined ? true : options.loop;
+        _this = _super.call(this, frames[0]) || this;
+        _this.frames = frames;
+        _this.frameRate = frameRate;
+        _this.loop = loop;
+        _this.currentFrame = 0;
+        _this.playing = false;
+        _this._elapsed = 0;
+        return _this;
+    }
+    Sprite.prototype.play = function () {
+        this.playing = true;
+    };
+    Sprite.prototype.pause = function () {
+        this.playing = false;
+    };
+    Sprite.prototype.stop = function () {
+        this.playing = false;
+        this.currentFrame = 0;
+        this._elapsed = 0;
+        this._applyFrame();
+    };
+    Sprite.prototype.gotoAndStop = function (index) {
+        if (typeof index !== 'number' ||
+            !isFinite(index) ||
+            Math.floor(index) !== index ||
+            index < 0 ||
+            index >= this.frames.length) {
+            throw new Error('Sprite frame index out of range');
+        }
+        this.playing = false;
+        this.currentFrame = index;
+        this._elapsed = 0;
+        this._applyFrame();
+    };
+    Sprite.prototype.update = function (dt) {
+        if (!this.playing || !(dt > 0))
+            return;
+        this._elapsed += dt;
+        var frameDuration = 1000 / this.frameRate;
+        while (this._elapsed >= frameDuration) {
+            this._elapsed -= frameDuration;
+            if (this.currentFrame === this.frames.length - 1) {
+                if (this.loop) {
+                    this.currentFrame = 0;
+                }
+                else {
+                    this.currentFrame = this.frames.length - 1;
+                    this.playing = false;
+                    this._elapsed = 0;
+                    break;
+                }
+            }
+            else {
+                this.currentFrame += 1;
+            }
+        }
+        this._applyFrame();
+    };
+    Sprite.prototype._applyFrame = function () {
+        var frame = this.frames[this.currentFrame];
+        this.img = frame;
+        this.rect = [0, 0, frame.width, frame.height];
+        this.width = frame.width;
+        this.height = frame.height;
+    };
+    return Sprite;
+}(bitmap_1.default));
+exports["default"] = Sprite;
 
 
 /***/ },

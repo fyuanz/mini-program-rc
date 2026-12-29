@@ -13,6 +13,7 @@ import Ellipse from './node/shape/ellipse';
 import Polygon from './node/shape/polygon';
 import Sector from './node/shape/sector';
 import EquilateralPolygon from './node/shape/equilateral-polygon';
+import Sprite from './node/sprite';
 
 import * as utils from './utils/util';
 
@@ -32,7 +33,8 @@ const mprc = {
   Polygon,
   Sector,
   EquilateralPolygon,
-  loadImage: utils.loadImage
+  loadImage: utils.loadImage,
+  Sprite
 };
 
 export default mprc;
