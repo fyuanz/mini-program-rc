@@ -39,7 +39,7 @@
   - [Sprite](#sprite)
   - [Text](#text)
   - [Graphics](#graphics)
-    - [Graphics.path](#graphicspath)
+    - [Graphics.svgPath](#graphicssvgpath)
   - [Shape](#shape)
     - [Rect](#rect)
     - [Circle](#circle)
@@ -389,13 +389,13 @@ setInterval(function () {
 }, 16);
 ```
 
-#### Graphics.path
+#### Graphics.svgPath
 
-`path(d: string)` 接受 SVG path 的 `d` 字符串，解析后按 Canvas 指令追加到 `Graphics.cmds`，返回 `this` 支持连缀；支持 `M/m`、`L/l`、`H/h`、`V/v`、`C/c`、`S/s`、`Q/q`、`T/t`、`A/a`、`Z/z`。
+`svgPath(d: string)` 接受 SVG path 的 `d` 字符串，解析后按 Canvas 指令追加到 `Graphics.cmds`，返回 `this` 支持连缀；支持 `M/m`、`L/l`、`H/h`、`V/v`、`C/c`、`S/s`、`Q/q`、`T/t`、`A/a`、`Z/z`。
 
 ```JavaScript
 const g = new Graphics();
-g.path('M10 10 L60 10 A20 20 0 0 1 60 50 Z')
+g.svgPath('M10 10 L60 10 A20 20 0 0 1 60 50 Z')
   .fillStyle('#f4862c')
   .fill()
   .strokeStyle('black')

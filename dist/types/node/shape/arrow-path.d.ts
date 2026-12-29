@@ -3,7 +3,7 @@ interface ArrowPathOption extends ShapeOption {
     headSize?: number;
 }
 declare class ArrowPath extends Shape {
-    path: TouchPoint[] & ((d: string) => this);
+    path: TouchPoint[];
     option: ArrowPathOption;
     constructor(path: TouchPoint[], option?: ArrowPathOption);
     draw(): void;

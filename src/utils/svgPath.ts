@@ -191,9 +191,9 @@ export function parseSvgPath(d: string): SvgPathCommand[] {
           break;
         }
         case 'S': {
-          const reflected: boolean = (prevCmd === 'C' || prevCmd === 'S') && cubicCtrl !== null;
-          const c1x = reflected ? 2 * x - cubicCtrl![0] : x;
-          const c1y = reflected ? 2 * y - cubicCtrl![1] : y;
+          const cubic = prevCmd === 'C' || prevCmd === 'S' ? cubicCtrl : null;
+          const c1x = cubic ? 2 * x - cubic[0] : x;
+          const c1y = cubic ? 2 * y - cubic[1] : y;
           const c2x = relative ? x + nums[0] : nums[0];
           const c2y = relative ? y + nums[1] : nums[1];
           nx = relative ? x + nums[2] : nums[2];
@@ -218,9 +218,9 @@ export function parseSvgPath(d: string): SvgPathCommand[] {
           break;
         }
         case 'T': {
-          const reflected: boolean = (prevCmd === 'Q' || prevCmd === 'T') && quadCtrl !== null;
-          const cpx: number = reflected ? 2 * x - quadCtrl![0] : x;
-          const cpy: number = reflected ? 2 * y - quadCtrl![1] : y;
+          const quad: [number, number] | null = prevCmd === 'Q' || prevCmd === 'T' ? quadCtrl : null;
+          const cpx: number = quad ? 2 * x - quad[0] : x;
+          const cpy: number = quad ? 2 * y - quad[1] : y;
           nx = relative ? x + nums[0] : nums[0];
           ny = relative ? y + nums[1] : nums[1];
           cmds.push(['quadraticCurveTo', [cpx, cpy, nx, ny]]);

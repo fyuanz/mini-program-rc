@@ -31,7 +31,7 @@ declare class Graphics extends Node {
     addColorStop(...params: unknown[]): this;
     fillGradient(...params: unknown[]): this;
     arcTo(...params: unknown[]): this;
-    path(d: string): this;
+    svgPath(d: string): this;
     render(ctx: CanvasContext): void;
 }
 export default Graphics;

@@ -86,7 +86,7 @@ const PROTO_METHODS: Record<string, string[]> = {
     'addColorStop',
     'fillGradient',
     'arcTo',
-    'path',
+    'svgPath',
     'render'
   ],
   Shape: ['draw', 'render'],

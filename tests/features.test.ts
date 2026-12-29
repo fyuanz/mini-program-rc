@@ -270,9 +270,9 @@ test('parseSvgPath returns parsed prefix for empty or invalid input', () => {
   assert.deepEqual(parseSvgPath(undefined as any), []);
 });
 
-test('Graphics.path chains and appends plain command arrays', () => {
+test('Graphics.svgPath chains and appends plain command arrays', () => {
   const g: any = new mprc.Graphics();
-  assert.equal(g.beginPath().path('M0 0 L10 0 10 10 Z').closePath(), g);
+  assert.equal(g.beginPath().svgPath('M0 0 L10 0 10 10 Z').closePath(), g);
   assert.deepEqual(
     g.cmds.map(cmd => [cmd[0], Array.from(cmd[1] || [])]),
     [
@@ -385,4 +385,14 @@ test('filter coexists with shadow and is restored by save and restore', () => {
   assert.equal(fake.ctx.calls[filterIndex][1], 'blur(4px) grayscale(100%)');
   assert.equal(fake.ctx.state().filter, 'none');
   assert.equal(fake.ctx.calls.filter(call => call[0] === '=filter').length, 1);
+});
+
+test('ArrowPath.path property does not conflict with Graphics.svgPath', () => {
+  const arrow: any = new mprc.ArrowPath([
+    { x: 0, y: 0 },
+    { x: 1, y: 1 }
+  ]);
+  assert.ok(Array.isArray(arrow.path));
+  assert.equal(typeof arrow.svgPath, 'function');
+  assert.equal(typeof mprc.Graphics.prototype.path, 'undefined');
 });

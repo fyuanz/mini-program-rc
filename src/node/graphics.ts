@@ -137,7 +137,7 @@ class Graphics extends Node {
     return record(this, 'arcTo', arguments);
   }
 
-  path(d: string) {
+  svgPath(d: string) {
     const cmds = parseSvgPath(d);
     for (let i = 0; i < cmds.length; i++) {
       this.cmds.push([cmds[i][0], cmds[i][1]]);

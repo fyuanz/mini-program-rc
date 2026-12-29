@@ -12,7 +12,7 @@ class Path extends Shape {
   }
 
   draw(): void {
-    this.path(this.pathData);
+    this.svgPath(this.pathData);
     if (this.option.fillStyle) {
       this.fillStyle(this.option.fillStyle);
       this.fill();

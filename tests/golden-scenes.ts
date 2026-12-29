@@ -199,7 +199,7 @@ function svgPath(api: any): Call[] {
   graphics.x = 5;
   graphics.y = 6;
   graphics
-    .path('M0 0 L10 0 10 10 h-5 v-5 C10 10 20 10 30 0 S40 -10 50 0 Q60 10 70 0 T90 0')
+    .svgPath('M0 0 L10 0 10 10 h-5 v-5 C10 10 20 10 30 0 S40 -10 50 0 Q60 10 70 0 T90 0')
     .strokeStyle('#123456')
     .lineWidth(2)
     .stroke();

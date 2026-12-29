@@ -823,7 +823,7 @@ var Graphics = /** @class */ (function (_super) {
         }
         return record(this, 'arcTo', arguments);
     };
-    Graphics.prototype.path = function (d) {
+    Graphics.prototype.svgPath = function (d) {
         var cmds = (0, svgPath_1.parseSvgPath)(d);
         for (var i = 0; i < cmds.length; i++) {
             this.cmds.push([cmds[i][0], cmds[i][1]]);
@@ -1682,7 +1682,7 @@ var Path = /** @class */ (function (_super) {
         return _this;
     }
     Path.prototype.draw = function () {
-        this.path(this.pathData);
+        this.svgPath(this.pathData);
         if (this.option.fillStyle) {
             this.fillStyle(this.option.fillStyle);
             this.fill();
@@ -2628,9 +2628,9 @@ function parseSvgPath(d) {
                     break;
                 }
                 case 'S': {
-                    var reflected = (prevCmd === 'C' || prevCmd === 'S') && cubicCtrl !== null;
-                    var c1x = reflected ? 2 * x - cubicCtrl[0] : x;
-                    var c1y = reflected ? 2 * y - cubicCtrl[1] : y;
+                    var cubic = prevCmd === 'C' || prevCmd === 'S' ? cubicCtrl : null;
+                    var c1x = cubic ? 2 * x - cubic[0] : x;
+                    var c1y = cubic ? 2 * y - cubic[1] : y;
                     var c2x = relative ? x + nums[0] : nums[0];
                     var c2y = relative ? y + nums[1] : nums[1];
                     nx = relative ? x + nums[2] : nums[2];
@@ -2655,9 +2655,9 @@ function parseSvgPath(d) {
                     break;
                 }
                 case 'T': {
-                    var reflected = (prevCmd === 'Q' || prevCmd === 'T') && quadCtrl !== null;
-                    var cpx = reflected ? 2 * x - quadCtrl[0] : x;
-                    var cpy = reflected ? 2 * y - quadCtrl[1] : y;
+                    var quad = prevCmd === 'Q' || prevCmd === 'T' ? quadCtrl : null;
+                    var cpx = quad ? 2 * x - quad[0] : x;
+                    var cpy = quad ? 2 * y - quad[1] : y;
                     nx = relative ? x + nums[0] : nums[0];
                     ny = relative ? y + nums[1] : nums[1];
                     cmds.push(['quadraticCurveTo', [cpx, cpy, nx, ny]]);
