@@ -54,6 +54,7 @@
   - [自定义 Element](#自定义-element)
 - [图片加载器](#图片加载器)
 - [注意事项](#注意事项)
+  - [暂不支持的功能](#暂不支持的功能)
 - [License](#license)
 
 ## 一分钟入门使用
@@ -611,11 +612,12 @@ stage.update();
 
 - _该项目初始化传入参数为 canvas 对象而不是 ID，所以应获取 canvas 对象后初始化，具体请查看示例代码_
 
-- _暂不支持的功能_
-  - _不支持 Fixed 属性_
-  - _不支持帧动画_
-  - _不支持 SVG Path 渲染_
-  - _不支持滤镜功能_
+### 暂不支持的功能
+
+- 不支持 Fixed 属性
+- 不支持帧动画：可通过 `loadImage` 与 `Bitmap` 自行切换图片实现
+- 不支持 SVG Path 渲染：矢量绘制请使用 `Graphics` 和内置 Shape
+- 不支持滤镜（`filter`）：支持 `shadow` 与 `compositeOperation`
 
 项目轻量，使用简单，可用于对文字、图片、图形等绘制。适合海报、拼图、图表展示等项目开发。
 
@@ -627,7 +629,8 @@ stage.update();
 
 ## To do
 
-- 帧动画
+- 帧动画：基于 `Bitmap` 的序列帧播放能力
+- 随包发布 TypeScript 类型声明文件
 
 ## License
 
