@@ -52,6 +52,7 @@ export default class Node {
     hitBox: Array<number> | null;
     ignoreHit: boolean;
     fixed: boolean;
+    filter: string | null;
     ___instanceof?: string;
     constructor();
     get stage(): Node | null;

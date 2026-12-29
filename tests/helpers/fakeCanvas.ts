@@ -63,7 +63,8 @@ export function createFakeCtx(options: FakeCtxOptions = {}): FakeCtx {
     shadowColor: 'rgba(0, 0, 0, 0)',
     shadowOffsetX: 0,
     shadowOffsetY: 0,
-    shadowBlur: 0
+    shadowBlur: 0,
+    filter: 'none'
   };
   const stack: Array<Record<string, any>> = [];
   const methods: Record<string, any> = {};

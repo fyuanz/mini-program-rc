@@ -343,3 +343,46 @@ test('Path shape renders parsed commands and guarded option styles', () => {
     'restore'
   ]);
 });
+
+test('filter defaults to null and writes to ctx.filter only when set', () => {
+  installWx(1);
+  const fake = createFakeCanvas();
+  const stage: any = new mprc.Stage(fake.canvas, 100, 100);
+  const rect: any = new mprc.Rect(10, 10, { fillStyle: '#ff0000' });
+  assert.equal(rect.filter, null);
+  stage.add(rect);
+  stage.update();
+  assert.equal(fake.ctx.calls.filter(call => call[0] === '=filter').length, 0);
+  assert.equal(fake.ctx.state().filter, 'none');
+
+  rect.filter = '';
+  fake.ctx.calls.length = 0;
+  stage.update();
+  assert.equal(fake.ctx.calls.filter(call => call[0] === '=filter').length, 0);
+});
+
+test('filter coexists with shadow and is restored by save and restore', () => {
+  installWx(1);
+  const fake = createFakeCanvas();
+  const stage: any = new mprc.Stage(fake.canvas, 100, 100);
+  const group: any = new mprc.Group();
+  group.filter = 'blur(4px) grayscale(100%)';
+  group.shadow = { color: '#000000', offsetX: 1, offsetY: 2, blur: 3 };
+  const rect: any = new mprc.Rect(10, 10, { fillStyle: '#00ff00' });
+  group.add(rect);
+  const sibling: any = new mprc.Rect(5, 5, { fillStyle: '#0000ff' });
+  stage.add(group);
+  stage.add(sibling);
+  stage.update();
+
+  const names = callNames(fake.ctx.calls);
+  const shadowIndex = names.indexOf('=shadowColor');
+  const filterIndex = names.indexOf('=filter');
+  const fillIndex = names.indexOf('fillRect');
+  assert.ok(shadowIndex >= 0);
+  assert.ok(filterIndex > shadowIndex);
+  assert.ok(fillIndex > filterIndex);
+  assert.equal(fake.ctx.calls[filterIndex][1], 'blur(4px) grayscale(100%)');
+  assert.equal(fake.ctx.state().filter, 'none');
+  assert.equal(fake.ctx.calls.filter(call => call[0] === '=filter').length, 1);
+});

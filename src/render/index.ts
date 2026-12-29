@@ -80,6 +80,9 @@ export default class Render {
     if (o.shadow) {
       this._applyShadow(ctx, o.shadow);
     }
+    if (o.filter) {
+      ctx.filter = o.filter;
+    }
     if (o instanceof Group) {
       let list = o.children.slice(0);
       let l = list.length;

@@ -145,7 +145,8 @@ const BASE_OWN = [
   'compositeOperation',
   'hitBox',
   'ignoreHit',
-  'fixed'
+  'fixed',
+  'filter'
 ];
 
 const GRAPHICS_OWN = [...BASE_OWN, 'cmds', 'currentGradient'];

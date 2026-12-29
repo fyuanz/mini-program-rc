@@ -70,6 +70,7 @@ export default class Node {
   hitBox: Array<number> | null;
   ignoreHit: boolean;
   fixed: boolean;
+  filter: string | null;
 
   ___instanceof?: string;
 
@@ -105,6 +106,7 @@ export default class Node {
     this.hitBox = null;
     this.ignoreHit = false;
     this.fixed = false;
+    this.filter = null;
   }
 
   get stage(): Node | null {

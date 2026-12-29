@@ -37,6 +37,7 @@ interface CanvasContext {
   shadowOffsetX: number;
   shadowOffsetY: number;
   shadowBlur: number;
+  filter: string;
   font: string;
   textAlign: string;
   textBaseline: string;

@@ -1114,6 +1114,7 @@ var Node = /** @class */ (function () {
         this.hitBox = null;
         this.ignoreHit = false;
         this.fixed = false;
+        this.filter = null;
     }
     Object.defineProperty(Node.prototype, "stage", {
         get: function () {
@@ -2406,6 +2407,9 @@ var Render = /** @class */ (function () {
         }
         if (o.shadow) {
             this._applyShadow(ctx, o.shadow);
+        }
+        if (o.filter) {
+            ctx.filter = o.filter;
         }
         if (o instanceof group_1.default) {
             var list = o.children.slice(0);
