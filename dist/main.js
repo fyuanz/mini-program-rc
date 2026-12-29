@@ -2157,6 +2157,8 @@ var group_1 = __importDefault(__webpack_require__(/*! ./group */ "./src/node/gro
 var sprite_1 = __importDefault(__webpack_require__(/*! ./sprite */ "./src/node/sprite.ts"));
 var index_1 = __importDefault(__webpack_require__(/*! ../render/index */ "./src/render/index.ts"));
 var event_1 = __importDefault(__webpack_require__(/*! ../event/event */ "./src/event/event.ts"));
+var env_1 = __webpack_require__(/*! ../utils/env */ "./src/utils/env.ts");
+var cancelSources = [];
 function updatePlayingSprites(node, dt) {
     if (node instanceof sprite_1.default && node.playing) {
         node.update(dt);
@@ -2176,7 +2178,7 @@ var Stage = /** @class */ (function (_super) {
         _this.width = width;
         _this.height = height;
         var ctx = container.getContext('2d');
-        var dpr = wx.getSystemInfoSync().pixelRatio;
+        var dpr = (0, env_1.getDevicePixelRatio)();
         container.width = width * dpr;
         container.height = height * dpr;
         ctx.scale(dpr, dpr);
@@ -2206,7 +2208,7 @@ var Stage = /** @class */ (function (_super) {
     Stage.prototype.loadImage = function (url) {
         var canvas = this.container;
         return new Promise(function (resolve, reject) {
-            var image = canvas.createImage();
+            var image = (0, env_1.createCanvasImage)(canvas);
             image.src = url;
             image.onload = function () {
                 resolve(image);
@@ -2217,7 +2219,7 @@ var Stage = /** @class */ (function (_super) {
         });
     };
     Stage.prototype.touchStartHandler = function (evt) {
-        var p1 = evt.touches[0];
+        var p1 = (0, env_1.getTouchPosition)(evt.touches[0], this.container);
         evt.stageX = Math.round(p1.x);
         evt.stageY = Math.round(p1.y);
         var obj = this.getObjectUnderPoint(evt);
@@ -2229,7 +2231,7 @@ var Stage = /** @class */ (function (_super) {
         this.__dispatchEvent(obj, evt);
     };
     Stage.prototype.touchMoveHandler = function (evt) {
-        var p1 = evt.touches[0];
+        var p1 = (0, env_1.getTouchPosition)(evt.touches[0], this.container);
         var touchesLength = evt.touches.length;
         evt.stageX = Math.round(p1.x);
         evt.stageY = Math.round(p1.y);
@@ -2248,7 +2250,7 @@ var Stage = /** @class */ (function (_super) {
         this.__dispatchEvent(this.touchObject, evt);
     };
     Stage.prototype.touchEndHandler = function (evt) {
-        var p1 = evt.changedTouches[0];
+        var p1 = (0, env_1.getTouchPosition)(evt.changedTouches[0], this.container);
         evt.stageX = Math.round(p1.x);
         evt.stageY = Math.round(p1.y);
         var obj = this.getObjectUnderPoint(evt);
@@ -2288,11 +2290,15 @@ var Stage = /** @class */ (function (_super) {
         var _this = this;
         if (this._rafId !== null)
             return this;
-        var container = this.container;
-        if (typeof container.requestAnimationFrame !== 'function' ||
-            typeof container.cancelAnimationFrame !== 'function') {
-            throw new Error('Stage.start requires container.requestAnimationFrame and container.cancelAnimationFrame');
+        var loopSource = (0, env_1.resolveFrameLoop)(this.container);
+        if (!loopSource) {
+            throw new Error('Stage.start requires container.requestAnimationFrame and container.cancelAnimationFrame (or global requestAnimationFrame and cancelAnimationFrame)');
         }
+        for (var i = cancelSources.length - 1; i >= 0; i--) {
+            if (cancelSources[i].stage === this)
+                cancelSources.splice(i, 1);
+        }
+        cancelSources.push({ stage: this, cancel: loopSource.cancel });
         this._lastTime = null;
         var loop = function (timestamp) {
             var currentId = _this._rafId;
@@ -2309,15 +2315,33 @@ var Stage = /** @class */ (function (_super) {
             }
             _this.update();
             if (_this._rafId === currentId) {
-                _this._rafId = container.requestAnimationFrame(loop);
+                _this._rafId = loopSource.request(loop);
             }
         };
-        this._rafId = container.requestAnimationFrame(loop);
+        this._rafId = loopSource.request(loop);
         return this;
     };
     Stage.prototype.stop = function () {
         if (this._rafId !== null) {
-            this.container.cancelAnimationFrame(this._rafId);
+            var id = this._rafId;
+            var cancel = null;
+            var index = -1;
+            for (var i = cancelSources.length - 1; i >= 0; i--) {
+                if (cancelSources[i].stage === this) {
+                    cancel = cancelSources[i].cancel;
+                    index = i;
+                    break;
+                }
+            }
+            if (cancel) {
+                cancel(id);
+                cancelSources.splice(index, 1);
+            }
+            else {
+                var loopSource = (0, env_1.resolveFrameLoop)(this.container);
+                if (loopSource)
+                    loopSource.cancel(id);
+            }
             this._rafId = null;
             this._lastTime = null;
         }
@@ -2487,6 +2511,76 @@ var Render = /** @class */ (function () {
     return Render;
 }());
 exports["default"] = Render;
+
+
+/***/ },
+
+/***/ "./src/utils/env.ts"
+/*!**************************!*\
+  !*** ./src/utils/env.ts ***!
+  \**************************/
+(__unused_webpack_module, exports) {
+
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.getDevicePixelRatio = getDevicePixelRatio;
+exports.createCanvasImage = createCanvasImage;
+exports.resolveFrameLoop = resolveFrameLoop;
+exports.getTouchPosition = getTouchPosition;
+function getDevicePixelRatio() {
+    if (typeof wx !== 'undefined' && typeof wx.getSystemInfoSync === 'function') {
+        return wx.getSystemInfoSync().pixelRatio;
+    }
+    if (typeof window !== 'undefined' && window.devicePixelRatio) {
+        return window.devicePixelRatio;
+    }
+    return 1;
+}
+function createCanvasImage(canvas) {
+    if (typeof canvas.createImage === 'function') {
+        return canvas.createImage();
+    }
+    if (typeof Image === 'function') {
+        return new Image();
+    }
+    throw new Error('createImage requires canvas.createImage() or a global Image constructor');
+}
+function resolveFrameLoop(canvas) {
+    var containerRequest = canvas.requestAnimationFrame;
+    var containerCancel = canvas.cancelAnimationFrame;
+    if (typeof containerRequest === 'function' && typeof containerCancel === 'function') {
+        return {
+            request: function (callback) {
+                return containerRequest.call(canvas, callback);
+            },
+            cancel: function (requestID) {
+                containerCancel.call(canvas, requestID);
+            }
+        };
+    }
+    if (typeof requestAnimationFrame === 'function' && typeof cancelAnimationFrame === 'function') {
+        return {
+            request: function (callback) {
+                return requestAnimationFrame(callback);
+            },
+            cancel: function (requestID) {
+                cancelAnimationFrame(requestID);
+            }
+        };
+    }
+    return null;
+}
+function getTouchPosition(point, canvas) {
+    if (typeof point.x === 'number' && typeof point.y === 'number') {
+        return { x: point.x, y: point.y };
+    }
+    var getRect = canvas.getBoundingClientRect;
+    if (typeof point.clientX === 'number' && typeof point.clientY === 'number' && typeof getRect === 'function') {
+        var rect = getRect.call(canvas);
+        return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+    }
+    return point;
+}
 
 
 /***/ },
@@ -2770,14 +2864,15 @@ exports["default"] = UID;
 /*!***************************!*\
   !*** ./src/utils/util.ts ***!
   \***************************/
-(__unused_webpack_module, exports) {
+(__unused_webpack_module, exports, __webpack_require__) {
 
 
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.loadImage = loadImage;
+var env_1 = __webpack_require__(/*! ./env */ "./src/utils/env.ts");
 function loadImage(url, canvas) {
     return new Promise(function (resolve, reject) {
-        var image = canvas.createImage();
+        var image = (0, env_1.createCanvasImage)(canvas);
         image.src = url;
         image.onload = function () {
             resolve(image);

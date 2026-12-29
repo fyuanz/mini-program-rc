@@ -1,6 +1,8 @@
+import { createCanvasImage } from './env';
+
 export function loadImage(url: string, canvas: WeappCanvas): Promise<WeappImage> {
   return new Promise<WeappImage>((resolve, reject) => {
-    const image = canvas.createImage();
+    const image = createCanvasImage(canvas);
     image.src = url;
     image.onload = function () {
       resolve(image);

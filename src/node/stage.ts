@@ -4,6 +4,9 @@ import Sprite from './sprite';
 import Render from '../render/index';
 import { ScriptEvent } from '../event/event';
 import Event from '../event/event';
+import { createCanvasImage, getDevicePixelRatio, getTouchPosition, resolveFrameLoop } from '../utils/env';
+
+const cancelSources: Array<{ stage: object; cancel: (id: number) => void }> = [];
 
 interface StageTouchEvent {
   type: string;
@@ -50,7 +53,7 @@ class Stage extends Group {
     this.width = width;
     this.height = height;
     const ctx = container.getContext('2d');
-    const dpr = wx.getSystemInfoSync().pixelRatio;
+    const dpr = getDevicePixelRatio();
     container.width = width * dpr;
     container.height = height * dpr;
     ctx.scale(dpr, dpr);
@@ -85,7 +88,7 @@ class Stage extends Group {
   loadImage(url: string): Promise<WeappImage> {
     const canvas = this.container;
     return new Promise<WeappImage>((resolve, reject) => {
-      const image = canvas.createImage();
+      const image = createCanvasImage(canvas);
       image.src = url;
       image.onload = function () {
         resolve(image);
@@ -97,7 +100,7 @@ class Stage extends Group {
   }
 
   touchStartHandler(evt: StageTouchEvent): void {
-    const p1 = evt.touches[0];
+    const p1 = getTouchPosition(evt.touches[0], this.container);
     evt.stageX = Math.round(p1.x);
     evt.stageY = Math.round(p1.y);
     let obj = this.getObjectUnderPoint(evt);
@@ -110,7 +113,7 @@ class Stage extends Group {
   }
 
   touchMoveHandler(evt: StageTouchEvent): void {
-    const p1 = evt.touches[0];
+    const p1 = getTouchPosition(evt.touches[0], this.container);
     const touchesLength = evt.touches.length;
     evt.stageX = Math.round(p1.x);
     evt.stageY = Math.round(p1.y);
@@ -133,7 +136,7 @@ class Stage extends Group {
   }
 
   touchEndHandler(evt: StageTouchEvent): void {
-    const p1 = evt.changedTouches[0];
+    const p1 = getTouchPosition(evt.changedTouches[0], this.container);
 
     evt.stageX = Math.round(p1.x);
     evt.stageY = Math.round(p1.y);
@@ -180,13 +183,16 @@ class Stage extends Group {
 
   start(): this {
     if (this._rafId !== null) return this;
-    const container = this.container;
-    if (
-      typeof container.requestAnimationFrame !== 'function' ||
-      typeof container.cancelAnimationFrame !== 'function'
-    ) {
-      throw new Error('Stage.start requires container.requestAnimationFrame and container.cancelAnimationFrame');
+    const loopSource = resolveFrameLoop(this.container);
+    if (!loopSource) {
+      throw new Error(
+        'Stage.start requires container.requestAnimationFrame and container.cancelAnimationFrame (or global requestAnimationFrame and cancelAnimationFrame)'
+      );
     }
+    for (let i = cancelSources.length - 1; i >= 0; i--) {
+      if (cancelSources[i].stage === this) cancelSources.splice(i, 1);
+    }
+    cancelSources.push({ stage: this, cancel: loopSource.cancel });
     this._lastTime = null;
     const loop = (timestamp?: number): void => {
       const currentId = this._rafId;
@@ -202,16 +208,32 @@ class Stage extends Group {
       }
       this.update();
       if (this._rafId === currentId) {
-        this._rafId = container.requestAnimationFrame(loop);
+        this._rafId = loopSource.request(loop);
       }
     };
-    this._rafId = container.requestAnimationFrame(loop);
+    this._rafId = loopSource.request(loop);
     return this;
   }
 
   stop(): this {
     if (this._rafId !== null) {
-      this.container.cancelAnimationFrame(this._rafId);
+      const id = this._rafId;
+      let cancel: ((requestID: number) => void) | null = null;
+      let index = -1;
+      for (let i = cancelSources.length - 1; i >= 0; i--) {
+        if (cancelSources[i].stage === this) {
+          cancel = cancelSources[i].cancel;
+          index = i;
+          break;
+        }
+      }
+      if (cancel) {
+        cancel(id);
+        cancelSources.splice(index, 1);
+      } else {
+        const loopSource = resolveFrameLoop(this.container);
+        if (loopSource) loopSource.cancel(id);
+      }
       this._rafId = null;
       this._lastTime = null;
     }
