@@ -43,7 +43,8 @@ const PROTO_METHODS: Record<string, string[]> = {
     'getObjectUnderPoint',
     '__dispatchEvent',
     'start',
-    'stop'
+    'stop',
+    'destroy'
   ],
   Group: [
     'add',

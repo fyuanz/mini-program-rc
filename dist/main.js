@@ -134,66 +134,6 @@ exports["default"] = DisplayProps;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 var Matrix2D = (function () {
     var DEG_TO_RAD = Math.PI / 180;
-    function multiply(left, right) {
-        var a1 = left[0];
-        var b1 = left[1];
-        var c1 = left[2];
-        var d1 = left[3];
-        var tx1 = left[4];
-        var ty1 = left[5];
-        var a2 = right[0];
-        var b2 = right[1];
-        var c2 = right[2];
-        var d2 = right[3];
-        var tx2 = right[4];
-        var ty2 = right[5];
-        return [
-            a1 * a2 + c1 * b2,
-            b1 * a2 + d1 * b2,
-            a1 * c2 + c1 * d2,
-            b1 * c2 + d1 * d2,
-            a1 * tx2 + c1 * ty2 + tx1,
-            b1 * tx2 + d1 * ty2 + ty1
-        ];
-    }
-    function read(m) {
-        return [m.a, m.b, m.c, m.d, m.tx, m.ty];
-    }
-    function write(m, values) {
-        m.a = values[0];
-        m.b = values[1];
-        m.c = values[2];
-        m.d = values[3];
-        m.tx = values[4];
-        m.ty = values[5];
-    }
-    function translation(x, y) {
-        return [1, 0, 0, 1, x, y];
-    }
-    function scaling(x, y) {
-        return [x, 0, 0, y, 0, 0];
-    }
-    function rotationBasis(cos, sin) {
-        return [cos, sin, -sin, cos, 0, 0];
-    }
-    function trig(degrees) {
-        var angle = degrees * DEG_TO_RAD;
-        return { cos: Math.cos(angle), sin: Math.sin(angle) };
-    }
-    function skewBasis(skewX, skewY) {
-        var x = skewX * DEG_TO_RAD;
-        var y = skewY * DEG_TO_RAD;
-        return [Math.cos(y), Math.sin(y), -Math.sin(x), Math.cos(x), 0, 0];
-    }
-    function localTransform(x, y, scaleX, scaleY, degrees, skewX, skewY) {
-        var turn = degrees % 360 ? trig(degrees) : { cos: 1, sin: 0 };
-        var oriented = multiply(rotationBasis(turn.cos, turn.sin), scaling(scaleX, scaleY));
-        var move = translation(x, y);
-        if (skewX || skewY) {
-            return multiply(multiply(move, skewBasis(skewX, skewY)), oriented);
-        }
-        return multiply(move, oriented);
-    }
     var Matrix2D = function Matrix2D(a, b, c, d, tx, ty) {
         this.setValues(a, b, c, d, tx, ty);
     };
@@ -210,11 +150,33 @@ var Matrix2D = (function () {
         return this;
     };
     p.append = function (a, b, c, d, tx, ty) {
-        write(this, multiply(read(this), [a, b, c, d, tx, ty]));
+        var a1 = this.a;
+        var b1 = this.b;
+        var c1 = this.c;
+        var d1 = this.d;
+        var tx1 = this.tx;
+        var ty1 = this.ty;
+        this.a = a1 * a + c1 * b;
+        this.b = b1 * a + d1 * b;
+        this.c = a1 * c + c1 * d;
+        this.d = b1 * c + d1 * d;
+        this.tx = a1 * tx + c1 * ty + tx1;
+        this.ty = b1 * tx + d1 * ty + ty1;
         return this;
     };
     p.prepend = function (a, b, c, d, tx, ty) {
-        write(this, multiply([a, b, c, d, tx, ty], read(this)));
+        var a2 = this.a;
+        var b2 = this.b;
+        var c2 = this.c;
+        var d2 = this.d;
+        var tx2 = this.tx;
+        var ty2 = this.ty;
+        this.a = a * a2 + c * b2;
+        this.b = b * a2 + d * b2;
+        this.c = a * c2 + c * d2;
+        this.d = b * c2 + d * d2;
+        this.tx = a * tx2 + c * ty2 + tx;
+        this.ty = b * tx2 + d * ty2 + ty;
         return this;
     };
     p.appendMatrix = function (matrix) {
@@ -224,7 +186,69 @@ var Matrix2D = (function () {
         return this.prepend(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
     };
     p.appendTransform = function (x, y, scaleX, scaleY, degrees, skewX, skewY, regX, regY) {
-        write(this, multiply(read(this), localTransform(x, y, scaleX, scaleY, degrees, skewX, skewY)));
+        var a1 = this.a;
+        var b1 = this.b;
+        var c1 = this.c;
+        var d1 = this.d;
+        var tx1 = this.tx;
+        var ty1 = this.ty;
+        var cos;
+        var sin;
+        if (degrees % 360) {
+            var angle = degrees * DEG_TO_RAD;
+            cos = Math.cos(angle);
+            sin = Math.sin(angle);
+        }
+        else {
+            cos = 1;
+            sin = 0;
+        }
+        var oA = cos * scaleX + -sin * 0;
+        var oB = sin * scaleX + cos * 0;
+        var oC = cos * 0 + -sin * scaleY;
+        var oD = sin * 0 + cos * scaleY;
+        var oTx = cos * 0 + -sin * 0 + 0;
+        var oTy = sin * 0 + cos * 0 + 0;
+        var lA;
+        var lB;
+        var lC;
+        var lD;
+        var lTx;
+        var lTy;
+        if (skewX || skewY) {
+            var radX = skewX * DEG_TO_RAD;
+            var radY = skewY * DEG_TO_RAD;
+            var kA = Math.cos(radY);
+            var kB = Math.sin(radY);
+            var kC = -Math.sin(radX);
+            var kD = Math.cos(radX);
+            var m1A = 1 * kA + 0 * kB;
+            var m1B = 0 * kA + 1 * kB;
+            var m1C = 1 * kC + 0 * kD;
+            var m1D = 0 * kC + 1 * kD;
+            var m1Tx = 1 * 0 + 0 * 0 + x;
+            var m1Ty = 0 * 0 + 1 * 0 + y;
+            lA = m1A * oA + m1C * oB;
+            lB = m1B * oA + m1D * oB;
+            lC = m1A * oC + m1C * oD;
+            lD = m1B * oC + m1D * oD;
+            lTx = m1A * oTx + m1C * oTy + m1Tx;
+            lTy = m1B * oTx + m1D * oTy + m1Ty;
+        }
+        else {
+            lA = 1 * oA + 0 * oB;
+            lB = 0 * oA + 1 * oB;
+            lC = 1 * oC + 0 * oD;
+            lD = 0 * oC + 1 * oD;
+            lTx = 1 * oTx + 0 * oTy + x;
+            lTy = 0 * oTx + 1 * oTy + y;
+        }
+        this.a = a1 * lA + c1 * lB;
+        this.b = b1 * lA + d1 * lB;
+        this.c = a1 * lC + c1 * lD;
+        this.d = b1 * lC + d1 * lD;
+        this.tx = a1 * lTx + c1 * lTy + tx1;
+        this.ty = b1 * lTx + d1 * lTy + ty1;
         if (regX || regY) {
             this.tx -= regX * this.a + regY * this.c;
             this.ty -= regX * this.b + regY * this.d;
@@ -236,40 +260,158 @@ var Matrix2D = (function () {
             this.tx -= regX;
             this.ty -= regY;
         }
-        write(this, multiply(localTransform(x, y, scaleX, scaleY, degrees, skewX, skewY), read(this)));
+        var a2 = this.a;
+        var b2 = this.b;
+        var c2 = this.c;
+        var d2 = this.d;
+        var tx2 = this.tx;
+        var ty2 = this.ty;
+        var cos;
+        var sin;
+        if (degrees % 360) {
+            var angle = degrees * DEG_TO_RAD;
+            cos = Math.cos(angle);
+            sin = Math.sin(angle);
+        }
+        else {
+            cos = 1;
+            sin = 0;
+        }
+        var oA = cos * scaleX + -sin * 0;
+        var oB = sin * scaleX + cos * 0;
+        var oC = cos * 0 + -sin * scaleY;
+        var oD = sin * 0 + cos * scaleY;
+        var oTx = cos * 0 + -sin * 0 + 0;
+        var oTy = sin * 0 + cos * 0 + 0;
+        var lA;
+        var lB;
+        var lC;
+        var lD;
+        var lTx;
+        var lTy;
+        if (skewX || skewY) {
+            var radX = skewX * DEG_TO_RAD;
+            var radY = skewY * DEG_TO_RAD;
+            var kA = Math.cos(radY);
+            var kB = Math.sin(radY);
+            var kC = -Math.sin(radX);
+            var kD = Math.cos(radX);
+            var m1A = 1 * kA + 0 * kB;
+            var m1B = 0 * kA + 1 * kB;
+            var m1C = 1 * kC + 0 * kD;
+            var m1D = 0 * kC + 1 * kD;
+            var m1Tx = 1 * 0 + 0 * 0 + x;
+            var m1Ty = 0 * 0 + 1 * 0 + y;
+            lA = m1A * oA + m1C * oB;
+            lB = m1B * oA + m1D * oB;
+            lC = m1A * oC + m1C * oD;
+            lD = m1B * oC + m1D * oD;
+            lTx = m1A * oTx + m1C * oTy + m1Tx;
+            lTy = m1B * oTx + m1D * oTy + m1Ty;
+        }
+        else {
+            lA = 1 * oA + 0 * oB;
+            lB = 0 * oA + 1 * oB;
+            lC = 1 * oC + 0 * oD;
+            lD = 0 * oC + 1 * oD;
+            lTx = 1 * oTx + 0 * oTy + x;
+            lTy = 0 * oTx + 1 * oTy + y;
+        }
+        this.a = lA * a2 + lC * b2;
+        this.b = lB * a2 + lD * b2;
+        this.c = lA * c2 + lC * d2;
+        this.d = lB * c2 + lD * d2;
+        this.tx = lA * tx2 + lC * ty2 + lTx;
+        this.ty = lB * tx2 + lD * ty2 + lTy;
         return this;
     };
     p.rotate = function (angle) {
-        var turn = trig(angle);
-        write(this, multiply(read(this), rotationBasis(turn.cos, turn.sin)));
+        var rad = angle * DEG_TO_RAD;
+        var cos = Math.cos(rad);
+        var sin = Math.sin(rad);
+        var negSin = -sin;
+        var a1 = this.a;
+        var b1 = this.b;
+        var c1 = this.c;
+        var d1 = this.d;
+        var tx1 = this.tx;
+        var ty1 = this.ty;
+        this.a = a1 * cos + c1 * sin;
+        this.b = b1 * cos + d1 * sin;
+        this.c = a1 * negSin + c1 * cos;
+        this.d = b1 * negSin + d1 * cos;
+        this.tx = a1 * 0 + c1 * 0 + tx1;
+        this.ty = b1 * 0 + d1 * 0 + ty1;
         return this;
     };
     p.skew = function (skewX, skewY) {
-        write(this, multiply(read(this), skewBasis(skewX, skewY)));
+        var radX = skewX * DEG_TO_RAD;
+        var radY = skewY * DEG_TO_RAD;
+        var cosY = Math.cos(radY);
+        var sinY = Math.sin(radY);
+        var negSinX = -Math.sin(radX);
+        var cosX = Math.cos(radX);
+        var a1 = this.a;
+        var b1 = this.b;
+        var c1 = this.c;
+        var d1 = this.d;
+        var tx1 = this.tx;
+        var ty1 = this.ty;
+        this.a = a1 * cosY + c1 * sinY;
+        this.b = b1 * cosY + d1 * sinY;
+        this.c = a1 * negSinX + c1 * cosX;
+        this.d = b1 * negSinX + d1 * cosX;
+        this.tx = a1 * 0 + c1 * 0 + tx1;
+        this.ty = b1 * 0 + d1 * 0 + ty1;
         return this;
     };
     p.scale = function (x, y) {
-        write(this, multiply(read(this), scaling(x, y)));
+        var a1 = this.a;
+        var b1 = this.b;
+        var c1 = this.c;
+        var d1 = this.d;
+        var tx1 = this.tx;
+        var ty1 = this.ty;
+        this.a = a1 * x + c1 * 0;
+        this.b = b1 * x + d1 * 0;
+        this.c = a1 * 0 + c1 * y;
+        this.d = b1 * 0 + d1 * y;
+        this.tx = a1 * 0 + c1 * 0 + tx1;
+        this.ty = b1 * 0 + d1 * 0 + ty1;
         return this;
     };
     p.translate = function (x, y) {
-        write(this, multiply(read(this), translation(x, y)));
+        var a1 = this.a;
+        var b1 = this.b;
+        var c1 = this.c;
+        var d1 = this.d;
+        var tx1 = this.tx;
+        var ty1 = this.ty;
+        this.a = a1 * 1 + c1 * 0;
+        this.b = b1 * 1 + d1 * 0;
+        this.c = a1 * 0 + c1 * 1;
+        this.d = b1 * 0 + d1 * 1;
+        this.tx = a1 * x + c1 * y + tx1;
+        this.ty = b1 * x + d1 * y + ty1;
         return this;
     };
     p.identity = function () {
         return this.setValues(1, 0, 0, 1, 0, 0);
     };
     p.invert = function () {
-        var m = read(this);
-        var det = m[0] * m[3] - m[1] * m[2];
-        write(this, [
-            m[3] / det,
-            -m[1] / det,
-            -m[2] / det,
-            m[0] / det,
-            (m[2] * m[5] - m[3] * m[4]) / det,
-            -(m[0] * m[5] - m[1] * m[4]) / det
-        ]);
+        var a = this.a;
+        var b = this.b;
+        var c = this.c;
+        var d = this.d;
+        var tx = this.tx;
+        var ty = this.ty;
+        var det = a * d - b * c;
+        this.a = d / det;
+        this.b = -b / det;
+        this.c = -c / det;
+        this.d = a / det;
+        this.tx = (c * ty - d * tx) / det;
+        this.ty = -(a * ty - b * tx) / det;
         return this;
     };
     p.isIdentity = function () {
@@ -517,12 +659,40 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 var node_1 = __importDefault(__webpack_require__(/*! ./node */ "./src/node/node.ts"));
+var CACHE_LIMIT = 128;
+var cacheOrder = [];
+function getCache(src) {
+    if (!Object.prototype.hasOwnProperty.call(Bitmap.cache, src)) {
+        return undefined;
+    }
+    return Bitmap.cache[src];
+}
+function setCache(src, img) {
+    Object.defineProperty(Bitmap.cache, src, {
+        value: img,
+        writable: true,
+        enumerable: true,
+        configurable: true
+    });
+    var index = cacheOrder.indexOf(src);
+    if (index >= 0) {
+        cacheOrder.splice(index, 1);
+    }
+    cacheOrder.push(src);
+    while (cacheOrder.length > CACHE_LIMIT) {
+        var oldest = cacheOrder.shift();
+        if (Object.prototype.hasOwnProperty.call(Bitmap.cache, oldest)) {
+            delete Bitmap.cache[oldest];
+        }
+    }
+}
 var Bitmap = /** @class */ (function (_super) {
     __extends(Bitmap, _super);
     function Bitmap(img) {
         var _this = _super.call(this) || this;
-        if (img.src && Bitmap.cache[img.src]) {
-            _this.img = Bitmap.cache[img.src];
+        var cached = img.src ? getCache(img.src) : undefined;
+        if (cached) {
+            _this.img = cached;
             _this.rect = [0, 0, _this.img.width, _this.img.height];
             _this.width = _this.img.width;
             _this.height = _this.img.height;
@@ -533,7 +703,7 @@ var Bitmap = /** @class */ (function (_super) {
             _this.width = img.width;
             _this.height = img.height;
             if (img.src)
-                Bitmap.cache[img.src] = img;
+                setCache(img.src, img);
         }
         return _this;
     }
@@ -797,25 +967,26 @@ var Graphics = /** @class */ (function (_super) {
         return this;
     };
     Graphics.prototype.render = function (ctx) {
-        var _this = this;
-        this.cmds.forEach(function (cmd) {
+        var cmds = this.cmds;
+        for (var i = 0; i < cmds.length; i++) {
+            var cmd = cmds[i];
             var methodName = cmd[0];
             if (assMap[methodName]) {
                 ctx[methodName] = cmd[1][0];
             }
             else if (methodName === 'addColorStop') {
-                _this.currentGradient && _this.currentGradient.addColorStop(cmd[1][0], cmd[1][1]);
+                this.currentGradient && this.currentGradient.addColorStop(cmd[1][0], cmd[1][1]);
             }
             else if (methodName === 'fillGradient') {
-                ctx.fillStyle = _this.currentGradient;
+                ctx.fillStyle = this.currentGradient;
             }
             else {
-                var result = ctx[methodName].apply(ctx, Array.prototype.slice.call(cmd[1]));
+                var result = ctx[methodName].apply(ctx, cmd[1]);
                 if (methodName === 'createRadialGradient' || methodName === 'createLinearGradient') {
-                    _this.currentGradient = result;
+                    this.currentGradient = result;
                 }
             }
-        });
+        }
     };
     return Graphics;
 }(node_1.default));
@@ -851,6 +1022,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 var node_1 = __importDefault(__webpack_require__(/*! ./node */ "./src/node/node.ts"));
+var matrix2d_1 = __importDefault(__webpack_require__(/*! ../geom/matrix2d */ "./src/geom/matrix2d.ts"));
 var Group = /** @class */ (function (_super) {
     __extends(Group, _super);
     function Group() {
@@ -878,6 +1050,9 @@ var Group = /** @class */ (function (_super) {
         this.children.splice(index, 0, child);
     };
     Group.prototype.removeChildAt = function (index) {
+        if (typeof index !== 'number' || index !== Math.floor(index) || index < 0 || index >= this.children.length) {
+            return;
+        }
         var child = this.children[index];
         if (child) {
             child.parent = null;
@@ -893,17 +1068,16 @@ var Group = /** @class */ (function (_super) {
         this.addChildAt(current, index);
     };
     Group.prototype.remove = function (child) {
-        if (!child)
-            return;
         var len = arguments.length;
-        var cLen = this.children.length;
         for (var i = 0; i < len; i++) {
-            for (var j = 0; j < cLen; j++) {
-                if (child.id === this.children[j].id) {
-                    child.parent = null;
+            var target = arguments[i];
+            if (!target)
+                continue;
+            for (var j = this.children.length - 1; j >= 0; j--) {
+                var removed = this.children[j];
+                if (target.id === removed.id) {
+                    removed.parent = null;
                     this.children.splice(j, 1);
-                    j--;
-                    cLen--;
                 }
             }
         }
@@ -917,77 +1091,43 @@ var Group = /** @class */ (function (_super) {
     Group.prototype.destroy = function () {
         this.empty();
         if (this.parent) {
-            this.parent.removeChildAt(this.parent.children.indexOf(this));
+            var parent_2 = this.parent;
+            var index = parent_2.children ? parent_2.children.indexOf(this) : -1;
+            if (index >= 0) {
+                parent_2.removeChildAt(index);
+            }
+            this.parent = null;
         }
     };
     Group.prototype._getObjectsUnderPoint = function (x, y, hitCtx) {
-        var ctx = hitCtx;
-        if (!this._testMask(this, x, y, ctx)) {
+        if (!this._testMask(this, x, y, hitCtx)) {
             return null;
         }
-        var children = this.children;
-        var l = children.length;
-        for (var i = l - 1; i >= 0; i--) {
-            var child = children[i];
-            var hitBox = child.hitBox;
-            if (!child.isVisible() || child.ignoreHit) {
-                continue;
-            }
-            if (!this._testMask(child, x, y, ctx)) {
-                continue;
-            }
-            if (!hitBox && child instanceof Group) {
-                var result = child._getObjectsUnderPoint(x, y, ctx);
-                if (result)
-                    return !this.mouseChildren ? this : result;
-            }
-            else {
-                var props = child.getConcatenatedDisplayProps(child._props);
-                var mtx = props.matrix;
-                if (hitBox) {
-                    var mtxClone = mtx.clone();
-                    child.setBounds(hitBox[0], hitBox[1], hitBox[2], hitBox[3]);
-                    var bounds = child._getBounds(mtxClone, true);
-                    var AABB = [bounds.x, bounds.y, bounds.width, bounds.height];
-                    if (!this.checkPointInAABB(x, y, AABB)) {
-                        continue;
-                    }
-                    if (child instanceof Group) {
-                        var result = child._getObjectsUnderPoint(x, y, ctx);
-                        if (result) {
-                            return !this.mouseChildren ? this : result;
-                        }
-                        else {
-                            return child;
-                        }
-                    }
-                }
-                ctx.globalAlpha = props.alpha;
-                ctx.setTransform(mtx.a, mtx.b, mtx.c, mtx.d, mtx.tx - x, mtx.ty - y);
-                child.render(ctx);
-                if (!this._testHit(ctx)) {
-                    continue;
-                }
-                ctx.setTransform(1, 0, 0, 1, 0, 0);
-                ctx.clearRect(0, 0, 2, 2);
-                return !this.mouseChildren ? this : child;
-            }
-        }
-        return null;
+        var scratch = {
+            matrices: [],
+            own: new matrix2d_1.default(),
+            leaf: new matrix2d_1.default(),
+            mask: new matrix2d_1.default()
+        };
+        var rootMatrix = computeFullMatrix(this, new matrix2d_1.default(), scratch.own);
+        return hitTestChildren(this, x, y, hitCtx, rootMatrix, computeAlpha(this), scratch, 0);
     };
     Group.prototype._testMask = function (target, x, y, hitCtx) {
-        var ctx = hitCtx;
         var mask = target.mask;
         if (!mask) {
             return true;
         }
+        if (!hitCtx) {
+            return false;
+        }
+        var ctx = hitCtx;
         var mtx = this._props.matrix;
         if (target.fixed) {
             mtx.identity();
         }
         else {
-            var parent_2 = target.parent;
-            mtx = parent_2 ? parent_2.getConcatenatedMatrix(mtx) : mtx.identity();
+            var parent_3 = target.parent;
+            mtx = parent_3 ? parent_3.getConcatenatedMatrix(mtx) : mtx.identity();
         }
         mtx = mask.getMatrix(mask._props.matrix).prependMatrix(mtx);
         ctx.beginPath();
@@ -995,12 +1135,10 @@ var Group = /** @class */ (function (_super) {
         mask.render(ctx);
         ctx.fillStyle = '#000';
         ctx.fill();
-        if (!this._testHit(ctx)) {
-            return false;
-        }
+        var hit = this._testHit(ctx);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, 2, 2);
-        return true;
+        return hit;
     };
     Group.prototype._testHit = function (ctx) {
         return ctx.getImageData(0, 0, 1, 1).data[3] > 1;
@@ -1023,6 +1161,186 @@ var Group = /** @class */ (function (_super) {
     return Group;
 }(node_1.default));
 exports["default"] = Group;
+function computeFullMatrix(node, out, own) {
+    if (node.fixed) {
+        return node.getMatrix(out);
+    }
+    var parent = node.parent;
+    if (parent) {
+        computeFullMatrix(parent, out, own);
+        node.getMatrix(own);
+        return out.appendMatrix(own);
+    }
+    return node.getMatrix(out);
+}
+function computeChildFullMatrix(child, parentMatrix, out, own) {
+    if (child.fixed) {
+        return child.getMatrix(out);
+    }
+    out.copy(parentMatrix);
+    child.getMatrix(own);
+    return out.appendMatrix(own);
+}
+function computeAlpha(node) {
+    var parent = node.parent;
+    return parent ? computeAlpha(parent) * node.alpha : node.alpha;
+}
+function testMaskWithBase(group, target, base, x, y, hitCtx, scratch) {
+    var mask = target.mask;
+    if (!mask) {
+        return true;
+    }
+    if (!hitCtx) {
+        return false;
+    }
+    var ctx = hitCtx;
+    mask.getMatrix(scratch.own);
+    if (base) {
+        scratch.mask.copy(base);
+        scratch.mask.appendMatrix(scratch.own);
+    }
+    else {
+        scratch.mask.identity();
+        scratch.mask.appendMatrix(scratch.own);
+    }
+    var m = scratch.mask;
+    ctx.beginPath();
+    ctx.setTransform(m.a, m.b, m.c, m.d, m.tx - x, m.ty - y);
+    mask.render(ctx);
+    ctx.fillStyle = '#000';
+    ctx.fill();
+    var hit = group._testHit(ctx);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, 2, 2);
+    return hit;
+}
+function hitBoxContains(node, matrix, x, y) {
+    var hitBox = node.hitBox;
+    var hx = hitBox[0] || 0;
+    var hy = hitBox[1] || 0;
+    var hw = hitBox[2] || 0;
+    var hh = hitBox[3] || 0;
+    var tx = matrix.a * hx + matrix.c * hy + matrix.tx;
+    var ty = matrix.b * hx + matrix.d * hy + matrix.ty;
+    var x_a = hw * matrix.a;
+    var x_b = hw * matrix.b;
+    var y_c = hh * matrix.c;
+    var y_d = hh * matrix.d;
+    var minX = tx;
+    var maxX = tx;
+    var minY = ty;
+    var maxY = ty;
+    var value = x_a + tx;
+    if (value < minX) {
+        minX = value;
+    }
+    else if (value > maxX) {
+        maxX = value;
+    }
+    value = x_a + y_c + tx;
+    if (value < minX) {
+        minX = value;
+    }
+    else if (value > maxX) {
+        maxX = value;
+    }
+    value = y_c + tx;
+    if (value < minX) {
+        minX = value;
+    }
+    else if (value > maxX) {
+        maxX = value;
+    }
+    value = x_b + ty;
+    if (value < minY) {
+        minY = value;
+    }
+    else if (value > maxY) {
+        maxY = value;
+    }
+    value = x_b + y_d + ty;
+    if (value < minY) {
+        minY = value;
+    }
+    else if (value > maxY) {
+        maxY = value;
+    }
+    value = y_d + ty;
+    if (value < minY) {
+        minY = value;
+    }
+    else if (value > maxY) {
+        maxY = value;
+    }
+    if (x < minX)
+        return false;
+    if (y < minY)
+        return false;
+    if (x > minX + (maxX - minX))
+        return false;
+    if (y > minY + (maxY - minY))
+        return false;
+    return true;
+}
+function hitTestChildren(group, x, y, hitCtx, groupMatrix, groupAlpha, scratch, depth) {
+    var children = group.children;
+    for (var i = children.length - 1; i >= 0; i--) {
+        var child = children[i];
+        if (!child.isVisible() || child.ignoreHit) {
+            continue;
+        }
+        var maskBase = child.fixed ? null : groupMatrix;
+        if (!testMaskWithBase(group, child, maskBase, x, y, hitCtx, scratch)) {
+            continue;
+        }
+        var isGroup = child instanceof Group;
+        var hitBox = child.hitBox;
+        var childMatrix = void 0;
+        if (isGroup) {
+            var slot = scratch.matrices[depth];
+            if (!slot) {
+                slot = scratch.matrices[depth] = new matrix2d_1.default();
+            }
+            childMatrix = computeChildFullMatrix(child, groupMatrix, slot, scratch.own);
+        }
+        else {
+            if (!hitBox && !hitCtx) {
+                continue;
+            }
+            childMatrix = computeChildFullMatrix(child, groupMatrix, scratch.leaf, scratch.own);
+        }
+        if (hitBox && !hitBoxContains(child, childMatrix, x, y)) {
+            continue;
+        }
+        var childAlpha = groupAlpha * child.alpha;
+        if (isGroup) {
+            var result = hitTestChildren(child, x, y, hitCtx, childMatrix, childAlpha, scratch, depth + 1);
+            if (hitBox) {
+                var target = result || child;
+                return !group.mouseChildren ? group : target;
+            }
+            if (result) {
+                return !group.mouseChildren ? group : result;
+            }
+            continue;
+        }
+        if (hitBox) {
+            return !group.mouseChildren ? group : child;
+        }
+        var ctx = hitCtx;
+        ctx.globalAlpha = childAlpha;
+        ctx.setTransform(childMatrix.a, childMatrix.b, childMatrix.c, childMatrix.d, childMatrix.tx - x, childMatrix.ty - y);
+        child.render(ctx);
+        var hit = group._testHit(ctx);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, 2, 2);
+        if (!hit) {
+            continue;
+        }
+        return !group.mouseChildren ? group : child;
+    }
+    return null;
+}
 
 
 /***/ },
@@ -1256,7 +1574,6 @@ var Node = /** @class */ (function () {
         return this;
     };
     Node.prototype.dispatchEvent = function (event) {
-        var _this = this;
         event.target = this;
         var type = event.type;
         var elements = [this];
@@ -1265,45 +1582,43 @@ var Node = /** @class */ (function () {
             elements.push(parent);
             parent = parent.parent;
         }
-        var _loop_1 = function (i) {
+        for (var i = elements.length - 1; i >= 0; i--) {
             var element = elements[i];
             var listeners = element[_captureEventListeners] && element[_captureEventListeners][type];
             if (listeners && listeners.length) {
-                listeners.forEach(function (_a) {
-                    var listener = _a.listener, once = _a.once;
-                    listener.call(_this, event);
-                    if (once) {
-                        element.removeEventListener(event.type, listener, { capture: true });
+                var snapshot = listeners.slice(0);
+                for (var j = 0; j < snapshot.length; j++) {
+                    var entry = snapshot[j];
+                    entry.listener.call(element, event);
+                    if (entry.once) {
+                        var index = listeners.indexOf(entry);
+                        if (index >= 0) {
+                            listeners.splice(index, 1);
+                        }
                     }
-                });
+                }
             }
             if (!event.bubbles && event.cancelBubble)
-                return "break";
-        };
-        for (var i = elements.length - 1; i >= 0; i--) {
-            var state_1 = _loop_1(i);
-            if (state_1 === "break")
                 break;
         }
         if (!event.cancelBubble) {
-            var _loop_2 = function (i) {
+            for (var i = 0; i < elements.length; i++) {
                 var element = elements[i];
                 var listeners = element[_eventListeners] && element[_eventListeners][type];
                 if (listeners && listeners.length) {
-                    listeners.forEach(function (_a) {
-                        var listener = _a.listener, once = _a.once;
-                        listener.call(_this, event);
-                        if (once) {
-                            element.removeEventListener(event.type, listener, { capture: false });
+                    var snapshot = listeners.slice(0);
+                    for (var j = 0; j < snapshot.length; j++) {
+                        var entry = snapshot[j];
+                        entry.listener.call(element, event);
+                        if (entry.once) {
+                            var index = listeners.indexOf(entry);
+                            if (index >= 0) {
+                                listeners.splice(index, 1);
+                            }
                         }
-                    });
+                    }
                 }
                 if (!event.bubbles || event.cancelBubble)
-                    return "break";
-            };
-            for (var i = 0; i < elements.length; i++) {
-                var state_2 = _loop_2(i);
-                if (state_2 === "break")
                     break;
             }
         }
@@ -1356,8 +1671,11 @@ var ArrowPath = /** @class */ (function (_super) {
     }
     ArrowPath.prototype.draw = function () {
         var path = this.path;
-        this.beginPath();
         var len = path.length;
+        if (len < 2) {
+            return;
+        }
+        this.beginPath();
         if (len === 2) {
             this.drawArrow(path[0].x, path[0].y, path[1].x, path[1].y, 30);
         }
@@ -1561,9 +1879,12 @@ var EquilateralPolygon = /** @class */ (function (_super) {
         return _this;
     }
     EquilateralPolygon.prototype.initVertex = function () {
-        this.vertex.length = [];
+        this.vertex.length = 0;
         var num = this.num;
         var r = this.r;
+        if (typeof num !== 'number' || !isFinite(num) || num < 3 || num !== Math.floor(num)) {
+            return;
+        }
         var i, startX, startY, newX, newY;
         if (num % 2 === 0) {
             startX = r * Math.cos((2 * Math.PI * 0) / num);
@@ -1587,6 +1908,9 @@ var EquilateralPolygon = /** @class */ (function (_super) {
         }
     };
     EquilateralPolygon.prototype.draw = function () {
+        if (!this.vertex.length) {
+            return;
+        }
         this.beginPath();
         this.moveTo(this.vertex[0][0], this.vertex[0][1]);
         for (var i = 1, len = this.vertex.length; i < len; i++) {
@@ -1639,6 +1963,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 var shape_1 = __importDefault(__webpack_require__(/*! ./shape */ "./src/node/shape/shape.ts"));
+var svgPath_1 = __webpack_require__(/*! ../../utils/svgPath */ "./src/utils/svgPath.ts");
+var pathCache = new WeakMap();
 var Path = /** @class */ (function (_super) {
     __extends(Path, _super);
     function Path(pathData, option) {
@@ -1648,7 +1974,16 @@ var Path = /** @class */ (function (_super) {
         return _this;
     }
     Path.prototype.draw = function () {
-        this.svgPath(this.pathData);
+        var data = this.pathData;
+        var cached = pathCache.get(this);
+        if (!cached || cached.data !== data) {
+            cached = { data: data, cmds: (0, svgPath_1.parseSvgPath)(data) };
+            pathCache.set(this, cached);
+        }
+        var cmds = cached.cmds;
+        for (var i = 0; i < cmds.length; i++) {
+            this.cmds.push([cmds[i][0], cmds[i][1]]);
+        }
         if (this.option.fillStyle) {
             this.fillStyle(this.option.fillStyle);
             this.fill();
@@ -1706,6 +2041,9 @@ var Polygon = /** @class */ (function (_super) {
         return _this;
     }
     Polygon.prototype.draw = function () {
+        if (!this.vertex.length) {
+            return;
+        }
         this.clear().beginPath();
         this.strokeStyle(this.strokeColor);
         this.moveTo(this.vertex[0][0], this.vertex[0][1]);
@@ -1857,8 +2195,8 @@ var RoundedRect = /** @class */ (function (_super) {
         else {
             this.lineTo(ex, ey);
         }
+        this.closePath();
         if (this.option.fillStyle) {
-            this.closePath();
             this.fillStyle(this.option.fillStyle);
             this.fill();
         }
@@ -1919,15 +2257,15 @@ var Sector = /** @class */ (function (_super) {
             .closePath();
         if (this.option.fillStyle) {
             this.fillStyle(this.option.fillStyle);
+            this.fill();
         }
-        this.fill();
         if (this.option.strokeStyle) {
             this.strokeStyle(this.option.strokeStyle);
+            if (typeof this.option.lineWidth === 'number') {
+                this.lineWidth(this.option.lineWidth);
+            }
+            this.stroke();
         }
-        if (typeof this.option.lineWidth === 'number') {
-            this.lineWidth(this.option.lineWidth);
-        }
-        this.stroke();
     };
     return Sector;
 }(shape_1.default));
@@ -2058,31 +2396,41 @@ var Sprite = /** @class */ (function (_super) {
     Sprite.prototype.update = function (dt) {
         if (!this.playing || !(dt > 0))
             return;
-        this._elapsed += dt;
+        var total = this._elapsed + dt;
         var frameDuration = 1000 / this.frameRate;
-        while (this._elapsed >= frameDuration) {
-            this._elapsed -= frameDuration;
-            if (this.currentFrame === this.frames.length - 1) {
-                if (this.loop) {
-                    this.currentFrame = 0;
-                }
-                else {
-                    this.currentFrame = this.frames.length - 1;
-                    this.playing = false;
-                    this._elapsed = 0;
-                    break;
-                }
-            }
-            else {
-                this.currentFrame += 1;
-            }
+        var steps = Math.floor(total / frameDuration);
+        var elapsed = total - steps * frameDuration;
+        var lastFrame = this.frames.length - 1;
+        var previousFrame = this.currentFrame;
+        if (this.loop) {
+            this._elapsed = elapsed;
+            this.currentFrame = (this.currentFrame + steps) % this.frames.length;
         }
-        this._applyFrame();
+        else if (steps >= this.frames.length - this.currentFrame) {
+            this.currentFrame = lastFrame;
+            this._elapsed = 0;
+            this.playing = false;
+        }
+        else {
+            this._elapsed = elapsed;
+            this.currentFrame += steps;
+        }
+        if (this.currentFrame !== previousFrame) {
+            this._applyFrame();
+        }
     };
     Sprite.prototype._applyFrame = function () {
         var frame = this.frames[this.currentFrame];
         this.img = frame;
-        this.rect = [0, 0, frame.width, frame.height];
+        if (this.rect) {
+            this.rect[0] = 0;
+            this.rect[1] = 0;
+            this.rect[2] = frame.width;
+            this.rect[3] = frame.height;
+        }
+        else {
+            this.rect = [0, 0, frame.width, frame.height];
+        }
         this.width = frame.width;
         this.height = frame.height;
     };
@@ -2176,13 +2524,13 @@ var Stage = /** @class */ (function (_super) {
         var canvas = this.container;
         return new Promise(function (resolve, reject) {
             var image = (0, env_1.createCanvasImage)(canvas);
-            image.src = url;
             image.onload = function () {
                 resolve(image);
             };
             image.onerror = function (error) {
                 reject(error);
             };
+            image.src = url;
         });
     };
     Stage.prototype.touchStartHandler = function (evt) {
@@ -2269,20 +2617,24 @@ var Stage = /** @class */ (function (_super) {
         this._lastTime = null;
         var loop = function (timestamp) {
             var currentId = _this._rafId;
-            var now = typeof timestamp === 'number' ? timestamp : Date.now();
-            var dt = 0;
-            if (_this._lastTime !== null) {
-                dt = now - _this._lastTime;
-                if (dt > 100)
-                    dt = 100;
+            try {
+                var now = typeof timestamp === 'number' ? timestamp : Date.now();
+                var dt = 0;
+                if (_this._lastTime !== null) {
+                    dt = now - _this._lastTime;
+                    if (dt > 100)
+                        dt = 100;
+                }
+                _this._lastTime = now;
+                if (dt > 0) {
+                    updatePlayingSprites(_this, dt);
+                }
+                _this.update();
             }
-            _this._lastTime = now;
-            if (dt > 0) {
-                updatePlayingSprites(_this, dt);
-            }
-            _this.update();
-            if (_this._rafId === currentId) {
-                _this._rafId = loopSource.request(loop);
+            finally {
+                if (_this._rafId === currentId) {
+                    _this._rafId = loopSource.request(loop);
+                }
             }
         };
         this._rafId = loopSource.request(loop);
@@ -2313,6 +2665,11 @@ var Stage = /** @class */ (function (_super) {
             this._lastTime = null;
         }
         return this;
+    };
+    Stage.prototype.destroy = function () {
+        this.stop();
+        this.hitCtx = null;
+        _super.prototype.destroy.call(this);
     };
     return Stage;
 }(group_1.default));
@@ -2444,7 +2801,6 @@ var Render = /** @class */ (function () {
         }
         o.getMatrix(mtx);
         ctx.transform(mtx.a, mtx.b, mtx.c, mtx.d, mtx.tx, mtx.ty);
-        o.getConcatenatedDisplayProps(o._props);
         ctx.globalAlpha *= o.alpha;
         if (o.compositeOperation) {
             ctx.globalCompositeOperation = o.compositeOperation;
@@ -2459,8 +2815,12 @@ var Render = /** @class */ (function () {
             var list = o.children.slice(0);
             var l = list.length;
             for (var i = 0; i < l; i++) {
+                var child = list[i];
+                if (!child.isVisible()) {
+                    continue;
+                }
                 ctx.save();
-                this._render(ctx, list[i]);
+                this._render(ctx, child);
                 ctx.restore();
             }
         }
@@ -2860,13 +3220,13 @@ var env_1 = __webpack_require__(/*! ./env */ "./src/utils/env.ts");
 function loadImage(url, canvas) {
     return new Promise(function (resolve, reject) {
         var image = (0, env_1.createCanvasImage)(canvas);
-        image.src = url;
         image.onload = function () {
             resolve(image);
         };
         image.onerror = function (error) {
             reject(error);
         };
+        image.src = url;
     });
 }
 

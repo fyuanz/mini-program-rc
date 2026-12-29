@@ -22,15 +22,15 @@ class Sector extends Shape {
       .closePath();
     if (this.option.fillStyle) {
       this.fillStyle(this.option.fillStyle);
+      this.fill();
     }
-    this.fill();
     if (this.option.strokeStyle) {
       this.strokeStyle(this.option.strokeStyle);
+      if (typeof this.option.lineWidth === 'number') {
+        this.lineWidth(this.option.lineWidth);
+      }
+      this.stroke();
     }
-    if (typeof this.option.lineWidth === 'number') {
-      this.lineWidth(this.option.lineWidth);
-    }
-    this.stroke();
   }
 }
 

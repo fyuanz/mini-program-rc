@@ -251,6 +251,27 @@ test('touchEndHandler without prior touchStart does not throw or tap', () => {
   assert.equal(stage.touchObject, null);
 });
 
+test('hit testing with null hit context is safe and still supports hitBox', () => {
+  installWx(2);
+  const main = createFakeCanvas();
+  const stage: any = new mprc.Stage(main.canvas, 100, 100);
+  assert.equal(stage.hitCtx, null);
+  const plain: any = new mprc.Rect(10, 10, { fillStyle: '#000' });
+  const boxed: any = new mprc.Rect(10, 10, { fillStyle: '#111' });
+  boxed.x = 20;
+  boxed.y = 20;
+  boxed.hitBox = [0, 0, 10, 10];
+  stage.add(plain, boxed);
+  assert.doesNotThrow(() => stage.getObjectUnderPoint({ stageX: 5, stageY: 5 } as any));
+  assert.equal(stage.getObjectUnderPoint({ stageX: 5, stageY: 5 } as any), stage);
+  assert.equal(stage.getObjectUnderPoint({ stageX: 25, stageY: 25 } as any), boxed);
+  const maskedGroup: any = new mprc.Group();
+  const mask: any = new mprc.Graphics();
+  mask.fillStyle('#000').fillRect(0, 0, 50, 50);
+  maskedGroup.mask = mask;
+  assert.equal(maskedGroup._getObjectsUnderPoint(1, 1, null), null);
+});
+
 test('after setHitCanvas hit testing uses the hit context and scaling stays CSS px', () => {
   const { stage, hit } = setup(255);
   const rect: any = new mprc.Rect(10, 10, { fillStyle: '#abc' });
@@ -258,4 +279,44 @@ test('after setHitCanvas hit testing uses the hit context and scaling stays CSS 
   assert.equal(stage.getObjectUnderPoint({ stageX: 5, stageY: 6 } as any), rect);
   assert.ok(hit.ctx.calls.some((c: any[]) => c[0] === 'getImageData'));
   assert.equal(hit.ctx.state().globalAlpha, 1);
+});
+
+test('loadImage binds load and error handlers before assigning src', async () => {
+  installWx(2);
+  const fake = createFakeCanvas();
+  const order: any[] = [];
+  const images: any[] = [];
+  fake.canvas.createImage = () => {
+    const image: any = { width: 1, height: 2, onload: null, onerror: null };
+    let source = '';
+    Object.defineProperty(image, 'src', {
+      get() {
+        return source;
+      },
+      set(value: string) {
+        source = value;
+        order.push([typeof image.onload, typeof image.onerror]);
+      },
+      enumerable: true,
+      configurable: true
+    });
+    images.push(image);
+    return image;
+  };
+  const stage: any = new mprc.Stage(fake.canvas, 100, 100);
+  const stagePromise = stage.loadImage('stage-order.png');
+  assert.equal(images.length, 1);
+  assert.deepEqual(order, [['function', 'function']]);
+  assert.equal(images[0].src, 'stage-order.png');
+  images[0].onload();
+  assert.equal(await stagePromise, images[0]);
+
+  order.length = 0;
+  const utilPromise = mprc.loadImage('util-order.png', fake.canvas);
+  assert.equal(images.length, 2);
+  assert.deepEqual(order, [['function', 'function']]);
+  assert.equal(images[1].src, 'util-order.png');
+  const error = new Error('order failed');
+  images[1].onerror(error);
+  await assert.rejects(utilPromise, err => err === error);
 });

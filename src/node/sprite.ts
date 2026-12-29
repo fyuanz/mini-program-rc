@@ -65,30 +65,39 @@ export default class Sprite extends Bitmap {
 
   update(dt: number): void {
     if (!this.playing || !(dt > 0)) return;
-    this._elapsed += dt;
+    const total = this._elapsed + dt;
     const frameDuration = 1000 / this.frameRate;
-    while (this._elapsed >= frameDuration) {
-      this._elapsed -= frameDuration;
-      if (this.currentFrame === this.frames.length - 1) {
-        if (this.loop) {
-          this.currentFrame = 0;
-        } else {
-          this.currentFrame = this.frames.length - 1;
-          this.playing = false;
-          this._elapsed = 0;
-          break;
-        }
-      } else {
-        this.currentFrame += 1;
-      }
+    const steps = Math.floor(total / frameDuration);
+    const elapsed = total - steps * frameDuration;
+    const lastFrame = this.frames.length - 1;
+    const previousFrame = this.currentFrame;
+    if (this.loop) {
+      this._elapsed = elapsed;
+      this.currentFrame = (this.currentFrame + steps) % this.frames.length;
+    } else if (steps >= this.frames.length - this.currentFrame) {
+      this.currentFrame = lastFrame;
+      this._elapsed = 0;
+      this.playing = false;
+    } else {
+      this._elapsed = elapsed;
+      this.currentFrame += steps;
     }
-    this._applyFrame();
+    if (this.currentFrame !== previousFrame) {
+      this._applyFrame();
+    }
   }
 
   private _applyFrame(): void {
     const frame = this.frames[this.currentFrame];
     this.img = frame;
-    this.rect = [0, 0, frame.width, frame.height];
+    if (this.rect) {
+      this.rect[0] = 0;
+      this.rect[1] = 0;
+      this.rect[2] = frame.width;
+      this.rect[3] = frame.height;
+    } else {
+      this.rect = [0, 0, frame.width, frame.height];
+    }
     this.width = frame.width;
     this.height = frame.height;
   }

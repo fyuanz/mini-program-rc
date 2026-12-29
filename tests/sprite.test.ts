@@ -163,3 +163,66 @@ test('Sprite render draws the current frame', () => {
   sprite.render(fake.ctx);
   assert.deepEqual(fake.calls, [['drawImage', frames[2], 0, 0, 50, 60, 0, 0, 50, 60]]);
 });
+
+test('Sprite update handles large dt without loop explosion', () => {
+  const frames = makeFrames();
+  const loop: any = new mprc.Sprite(frames, { frameRate: 10, loop: true });
+  loop.play();
+  loop.update(1e12);
+  assert.equal(loop.currentFrame, 1);
+  assert.equal(loop._elapsed, 0);
+  assert.equal(loop.playing, true);
+  assert.equal(loop.img, frames[1]);
+  assert.deepEqual(loop.rect, [0, 0, 30, 40]);
+
+  const once: any = new mprc.Sprite(frames, { frameRate: 10, loop: false });
+  once.play();
+  once.update(1e12);
+  assert.equal(once.currentFrame, 2);
+  assert.equal(once.playing, false);
+  assert.equal(once._elapsed, 0);
+  assert.equal(once.img, frames[2]);
+  assert.deepEqual(once.rect, [0, 0, 50, 60]);
+  assert.equal(once.width, 50);
+  assert.equal(once.height, 60);
+  once.update(100);
+  assert.equal(once.currentFrame, 2);
+  assert.equal(once._elapsed, 0);
+
+  const fast: any = new mprc.Sprite(frames, { frameRate: 1000, loop: true });
+  fast.play();
+  fast.update(1e9);
+  assert.equal(fast.currentFrame, 1);
+  assert.equal(fast._elapsed, 0);
+  assert.equal(fast.playing, true);
+  assert.equal(fast.img, frames[1]);
+});
+
+test('Sprite update skips frame apply when unchanged and reuses rect', () => {
+  const frames = makeFrames();
+  const sprite: any = new mprc.Sprite(frames, { frameRate: 10 });
+  sprite.play();
+  let applyCount = 0;
+  const originalApply = sprite._applyFrame;
+  sprite._applyFrame = function () {
+    applyCount += 1;
+    return originalApply.call(this);
+  };
+  const rect = sprite.rect;
+  sprite.update(50);
+  assert.equal(sprite.currentFrame, 0);
+  assert.equal(sprite._elapsed, 50);
+  assert.equal(applyCount, 0);
+  assert.equal(sprite.rect, rect);
+  assert.equal(sprite.img, frames[0]);
+  assert.deepEqual(sprite.rect, [0, 0, 10, 20]);
+  sprite.update(50);
+  assert.equal(sprite.currentFrame, 1);
+  assert.equal(sprite._elapsed, 0);
+  assert.equal(applyCount, 1);
+  assert.equal(sprite.img, frames[1]);
+  assert.equal(sprite.rect, rect);
+  assert.deepEqual(sprite.rect, [0, 0, 30, 40]);
+  assert.equal(sprite.width, 30);
+  assert.equal(sprite.height, 40);
+});

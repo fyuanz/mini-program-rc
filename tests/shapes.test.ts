@@ -300,7 +300,23 @@ test('RoundedRect draw variants', () => {
     ['arcTo', 20, 10, 0, 10, 4],
     ['arcTo', 0, 10, 0, 0, 4],
     ['arcTo', 0, 0, 4, 0, 4],
+    ['closePath'],
     ['=lineWidth', 2],
+    ['=strokeStyle', 'blue'],
+    ['stroke']
+  ]);
+
+  const strokeCornersFake = createFakeCtx();
+  (new mprc.RoundedRect(20, 10, 4, { strokeStyle: 'blue', lt: false, rb: false }) as any).render(strokeCornersFake.ctx);
+  assert.deepEqual(strokeCornersFake.calls, [
+    ['beginPath'],
+    ['moveTo', 4, 0],
+    ['arcTo', 20, 0, 20, 10, 4],
+    ['lineTo', 20, 10],
+    ['arcTo', 0, 10, 0, 0, 4],
+    ['lineTo', 0, 0],
+    ['closePath'],
+    ['=lineWidth', 1],
     ['=strokeStyle', 'blue'],
     ['stroke']
   ]);
@@ -310,7 +326,7 @@ test('RoundedRect draw variants', () => {
   assert.deepEqual(zero.option, { lineWidth: 1, lt: true, rt: true, lb: true, rb: true });
 });
 
-test('Sector draw always queues styles', () => {
+test('Sector draw only queues styles that exist', () => {
   const fake = createFakeCtx();
   const sector: any = new mprc.Sector(10, 0, Math.PI / 2, { fillStyle: 'red', strokeStyle: 'blue', lineWidth: 2 });
   sector.render(fake.ctx);
@@ -332,8 +348,28 @@ test('Sector draw always queues styles', () => {
     ['beginPath'],
     ['moveTo', 0, 0],
     ['arc', 0, 0, 5, 0, 1],
+    ['closePath']
+  ]);
+
+  const fillFake = createFakeCtx();
+  (new mprc.Sector(5, 0, 1, { fillStyle: 'red' }) as any).render(fillFake.ctx);
+  assert.deepEqual(fillFake.calls, [
+    ['beginPath'],
+    ['moveTo', 0, 0],
+    ['arc', 0, 0, 5, 0, 1],
     ['closePath'],
-    ['fill'],
+    ['=fillStyle', 'red'],
+    ['fill']
+  ]);
+
+  const strokeFake = createFakeCtx();
+  (new mprc.Sector(5, 0, 1, { strokeStyle: 'blue', lineWidth: '2' }) as any).render(strokeFake.ctx);
+  assert.deepEqual(strokeFake.calls, [
+    ['beginPath'],
+    ['moveTo', 0, 0],
+    ['arc', 0, 0, 5, 0, 1],
+    ['closePath'],
+    ['=strokeStyle', 'blue'],
     ['stroke']
   ]);
 });
@@ -405,6 +441,16 @@ test('ArrowPath two-point and multi-point draw', () => {
   assert.equal(multiFake.calls[2][1], 5);
 });
 
+test('ArrowPath with fewer than two points is a safe no-op', () => {
+  for (const path of [[], [{ x: 1, y: 2 }]]) {
+    const fake = createFakeCtx();
+    const arrow: any = new mprc.ArrowPath(path as any, { strokeStyle: 'red' });
+    assert.equal(arrow.path, path);
+    assert.doesNotThrow(() => arrow.render(fake.ctx));
+    assert.deepEqual(fake.calls, []);
+  }
+});
+
 test('Polygon draw variants', () => {
   const fake = createFakeCtx();
   const poly: any = new mprc.Polygon(
@@ -445,6 +491,13 @@ test('Polygon draw variants', () => {
 
   const defaultVertex: any = new mprc.Polygon();
   assert.deepEqual(defaultVertex.vertex, []);
+  const defaultFake = createFakeCtx();
+  assert.doesNotThrow(() => defaultVertex.render(defaultFake.ctx));
+  assert.deepEqual(defaultFake.calls, []);
+  const emptyFake = createFakeCtx();
+  const empty: any = new mprc.Polygon([], { strokeColor: 'blue', fillColor: 'red' });
+  assert.doesNotThrow(() => empty.render(emptyFake.ctx));
+  assert.deepEqual(emptyFake.calls, []);
 });
 
 test('EquilateralPolygon initVertex and draw', () => {
@@ -497,6 +550,22 @@ test('EquilateralPolygon initVertex and draw', () => {
     '=strokeStyle',
     'stroke'
   ]);
+});
+
+test('EquilateralPolygon with invalid side count is a safe no-op', () => {
+  for (const num of [0, -4, 2, 2.5, NaN, Infinity]) {
+    const fake = createFakeCtx();
+    const poly: any = new mprc.EquilateralPolygon(num, 10, { fillStyle: 'red', strokeStyle: 'blue', lineWidth: 2 });
+    assert.equal(poly.num, num);
+    assert.equal(poly.r, 10);
+    assert.deepEqual(poly.vertex, []);
+    assert.doesNotThrow(() => poly.render(fake.ctx));
+    assert.deepEqual(fake.calls, []);
+  }
+  const recovered: any = new mprc.EquilateralPolygon(4, 10);
+  recovered.num = 0;
+  recovered.initVertex();
+  assert.deepEqual(recovered.vertex, []);
 });
 
 test('Bitmap caching, render and missing-src isolation', () => {
@@ -613,4 +682,67 @@ test('Shape prototype render exists on prototype chain only once', () => {
   shape.render(fake.ctx.ctx);
   assert.deepEqual(fake.ctx.calls, []);
   assert.equal(shape.cmds.length, 0);
+});
+
+test('Path caches parsed commands across renders and re-parses changed pathData', () => {
+  const path: any = new mprc.Path('M0 0 L10 0 L10 10 Z');
+  const fake = createFakeCtx();
+  path.render(fake.ctx);
+  assert.deepEqual(callNames(fake.calls), ['moveTo', 'lineTo', 'lineTo', 'closePath']);
+  const firstCalls = fake.calls.slice();
+  const firstArgs = path.cmds.map((cmd: any) => cmd[1]);
+  fake.calls.length = 0;
+  path.render(fake.ctx);
+  assert.deepEqual(fake.calls, firstCalls);
+  assert.deepEqual(path.cmds.map((cmd: any) => cmd[1]), firstArgs);
+  for (let i = 0; i < firstArgs.length; i++) {
+    assert.equal(path.cmds[i][1], firstArgs[i]);
+  }
+  path.pathData = 'M0 0 L20 20';
+  fake.calls.length = 0;
+  path.render(fake.ctx);
+  assert.deepEqual(callNames(fake.calls), ['moveTo', 'lineTo']);
+  assert.deepEqual(fake.calls[1].slice(1), [20, 20]);
+  assert.notEqual(path.cmds[1][1], firstArgs[1]);
+  assert.deepEqual(
+    path.cmds.map((cmd: any) => [cmd[0], Array.from(cmd[1] || [])]),
+    [
+      ['moveTo', [0, 0]],
+      ['lineTo', [20, 20]]
+    ]
+  );
+});
+
+test('Bitmap cache handles special keys and evicts oldest entries at the limit', () => {
+  const cache: any = mprc.Bitmap.cache;
+  for (const key of Object.keys(cache)) delete cache[key];
+  const protoImg: any = { src: '__proto__', width: 1, height: 2 };
+  const toStrImg: any = { src: 'toString', width: 3, height: 4 };
+  const p: any = new mprc.Bitmap(protoImg);
+  const t: any = new mprc.Bitmap(toStrImg);
+  assert.equal(p.img, protoImg);
+  assert.equal(t.img, toStrImg);
+  assert.equal(Object.getPrototypeOf(cache), Object.prototype);
+  assert.equal(Object.prototype.hasOwnProperty.call(cache, '__proto__'), true);
+  assert.equal(Object.prototype.hasOwnProperty.call(cache, 'toString'), true);
+  assert.equal(cache['__proto__'], protoImg);
+  assert.equal(cache['toString'], toStrImg);
+  const pHit: any = new mprc.Bitmap({ src: '__proto__', width: 9, height: 9 });
+  const tHit: any = new mprc.Bitmap({ src: 'toString', width: 9, height: 9 });
+  assert.equal(pHit.img, protoImg);
+  assert.equal(tHit.img, toStrImg);
+
+  for (const key of Object.keys(cache)) delete cache[key];
+  for (let i = 0; i < 128; i++) {
+    new mprc.Bitmap({ src: 'bounded-' + i, width: i + 1, height: i + 2 });
+  }
+  assert.equal(Object.keys(cache).length, 128);
+  assert.equal(Object.prototype.hasOwnProperty.call(cache, 'bounded-0'), true);
+  const extraImg: any = { src: 'bounded-128', width: 200, height: 201 };
+  new mprc.Bitmap(extraImg);
+  assert.equal(Object.keys(cache).length, 128);
+  assert.equal(Object.prototype.hasOwnProperty.call(cache, 'bounded-0'), false);
+  assert.equal(cache['bounded-128'], extraImg);
+  assert.equal(Object.prototype.hasOwnProperty.call(cache, 'bounded-1'), true);
+  for (const key of Object.keys(cache)) delete cache[key];
 });

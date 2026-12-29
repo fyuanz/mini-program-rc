@@ -18,9 +18,12 @@ class EquilateralPolygon extends Shape {
   }
 
   initVertex(): void {
-    (this.vertex as unknown as { length: number[] }).length = [];
+    this.vertex.length = 0;
     const num = this.num;
     const r = this.r;
+    if (typeof num !== 'number' || !isFinite(num) || num < 3 || num !== Math.floor(num)) {
+      return;
+    }
     let i: number, startX: number, startY: number, newX: number, newY: number;
 
     if (num % 2 === 0) {
@@ -49,6 +52,9 @@ class EquilateralPolygon extends Shape {
   }
 
   draw(): void {
+    if (!this.vertex.length) {
+      return;
+    }
     this.beginPath();
 
     this.moveTo(this.vertex[0][0], this.vertex[0][1]);

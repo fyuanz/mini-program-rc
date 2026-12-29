@@ -28,7 +28,7 @@ Page({
       fillStyle: '#000000'
     });
     rect.alpha = 0.2;
-    rect.hitBox = true;
+    rect.hitBox = [0, 0, 100, 100];
 
     const circle = new Circle(50, {
       fillStyle: 'red'

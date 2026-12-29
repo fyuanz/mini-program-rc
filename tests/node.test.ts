@@ -255,7 +255,7 @@ test('event dispatch order, target, this binding and bubbling', () => {
   leaf.dispatchEvent(ev);
   assert.deepEqual(log, ['parent-capture', 'child-capture', 'leaf-capture', 'leaf-bubble', 'child-bubble', 'parent-bubble']);
   assert.equal(ev.target, leaf);
-  assert.ok(thisValues.every(v => v === leaf));
+  assert.deepEqual(thisValues, [parent, child, leaf, leaf, child, parent]);
 
   const nonBubbling = new Event();
   nonBubbling.type = 'tap';
@@ -340,6 +340,52 @@ test('removeEventListener only removes first duplicate', () => {
   ev.type = 'tap';
   n.dispatchEvent(ev);
   assert.equal(count, 1);
+});
+
+test('once listener does not skip later listeners on the same node', () => {
+  const n: any = new mprc.Group();
+  const log: string[] = [];
+  n.on('tap', () => log.push('once-bubble'), { once: true });
+  n.on('tap', () => log.push('normal-bubble'));
+  n.on('tap', () => log.push('last-bubble'));
+  n.on('tap', () => log.push('once-capture'), { capture: true, once: true });
+  n.on('tap', () => log.push('normal-capture'), { capture: true });
+  n.on('tap', () => log.push('last-capture'), true);
+
+  const ev = new Event();
+  ev.type = 'tap';
+  n.dispatchEvent(ev);
+  assert.deepEqual(log, ['once-capture', 'normal-capture', 'last-capture', 'once-bubble', 'normal-bubble', 'last-bubble']);
+
+  log.length = 0;
+  const ev2 = new Event();
+  ev2.type = 'tap';
+  n.dispatchEvent(ev2);
+  assert.deepEqual(log, ['normal-capture', 'last-capture', 'normal-bubble', 'last-bubble']);
+});
+
+test('ancestor listeners receive this bound to the ancestor node', () => {
+  const parent: any = new mprc.Group();
+  const child: any = new mprc.Group();
+  parent.add(child);
+  const seen: any[] = [];
+  parent.on('tap', function (this: any) {
+    seen.push(['parent-bubble', this]);
+  });
+  parent.on('tap', function (this: any) {
+    seen.push(['parent-capture', this]);
+  }, true);
+  child.on('tap', function (this: any) {
+    seen.push(['child-bubble', this]);
+  });
+  const ev = new Event();
+  ev.type = 'tap';
+  child.dispatchEvent(ev);
+  assert.deepEqual(seen, [
+    ['parent-capture', parent],
+    ['child-bubble', child],
+    ['parent-bubble', parent]
+  ]);
 });
 
 test('dispatchEvent on listener mutating array and missing type', () => {

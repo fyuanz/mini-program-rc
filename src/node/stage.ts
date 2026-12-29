@@ -90,13 +90,13 @@ class Stage extends Group {
     const canvas = this.container;
     return new Promise<WeappImage>((resolve, reject) => {
       const image = createCanvasImage(canvas);
-      image.src = url;
       image.onload = function () {
         resolve(image);
       };
       image.onerror = function (error: unknown) {
         reject(error);
       };
+      image.src = url;
     });
   }
 
@@ -197,19 +197,22 @@ class Stage extends Group {
     this._lastTime = null;
     const loop = (timestamp?: number): void => {
       const currentId = this._rafId;
-      const now = typeof timestamp === 'number' ? timestamp : Date.now();
-      let dt = 0;
-      if (this._lastTime !== null) {
-        dt = now - this._lastTime;
-        if (dt > 100) dt = 100;
-      }
-      this._lastTime = now;
-      if (dt > 0) {
-        updatePlayingSprites(this, dt);
-      }
-      this.update();
-      if (this._rafId === currentId) {
-        this._rafId = loopSource.request(loop);
+      try {
+        const now = typeof timestamp === 'number' ? timestamp : Date.now();
+        let dt = 0;
+        if (this._lastTime !== null) {
+          dt = now - this._lastTime;
+          if (dt > 100) dt = 100;
+        }
+        this._lastTime = now;
+        if (dt > 0) {
+          updatePlayingSprites(this, dt);
+        }
+        this.update();
+      } finally {
+        if (this._rafId === currentId) {
+          this._rafId = loopSource.request(loop);
+        }
       }
     };
     this._rafId = loopSource.request(loop);
@@ -239,6 +242,12 @@ class Stage extends Group {
       this._lastTime = null;
     }
     return this;
+  }
+
+  destroy(): void {
+    this.stop();
+    this.hitCtx = null;
+    super.destroy();
   }
 }
 

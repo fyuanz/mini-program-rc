@@ -24,8 +24,11 @@ class ArrowPath extends Shape {
 
   draw(): void {
     const path = this.path;
-    this.beginPath();
     const len = path.length;
+    if (len < 2) {
+      return;
+    }
+    this.beginPath();
     if (len === 2) {
       this.drawArrow(path[0].x, path[0].y, path[1].x, path[1].y, 30);
     } else {

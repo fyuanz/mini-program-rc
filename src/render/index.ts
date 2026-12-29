@@ -71,8 +71,6 @@ export default class Render {
     o.getMatrix(mtx);
     ctx.transform(mtx.a, mtx.b, mtx.c, mtx.d, mtx.tx, mtx.ty);
 
-    o.getConcatenatedDisplayProps(o._props);
-
     ctx.globalAlpha *= o.alpha;
     if (o.compositeOperation) {
       ctx.globalCompositeOperation = o.compositeOperation;
@@ -87,8 +85,12 @@ export default class Render {
       let list = o.children.slice(0);
       let l = list.length;
       for (let i = 0; i < l; i++) {
+        let child = list[i];
+        if (!child.isVisible()) {
+          continue;
+        }
         ctx.save();
-        this._render(ctx, list[i]);
+        this._render(ctx, child);
         ctx.restore();
       }
     } else {

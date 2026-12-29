@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import mprc from '../src/index';
 import Render from '../src/render/index';
-import { createFakeCanvas, installWx, callsOf } from './helpers/fakeCanvas';
+import { createFakeCanvas, createFakeCtx, installWx, callsOf } from './helpers/fakeCanvas';
 
 function makeStage(pixelRatio = 2, width = 100, height = 200) {
   installWx(pixelRatio);
@@ -69,6 +69,33 @@ test('invisible children are skipped by render and update', () => {
   stage.add(hidden, transparent, zeroScale);
   stage.update();
   assert.deepEqual(calls, [['clearRect', 0, 0, 200, 400]]);
+});
+
+test('nested groups skip hidden, transparent and zero-scale children in render and hit', () => {
+  const { stage, calls } = makeStage();
+  const outer: any = new mprc.Group();
+  const inner: any = new mprc.Group();
+  const hidden: any = new mprc.Rect(10, 10, { fillStyle: '#111' });
+  hidden.visible = false;
+  const transparent: any = new mprc.Rect(10, 10, { fillStyle: '#222' });
+  transparent.alpha = 0;
+  const zeroScale: any = new mprc.Rect(10, 10, { fillStyle: '#333' });
+  zeroScale.scaleX = 0;
+  const zeroScaleY: any = new mprc.Rect(10, 10, { fillStyle: '#444' });
+  zeroScaleY.scaleY = 0;
+  inner.add(hidden, transparent, zeroScale, zeroScaleY);
+  outer.add(inner);
+  stage.add(outer);
+
+  stage.update();
+  assert.deepEqual(calls[0], ['clearRect', 0, 0, 200, 400]);
+  assert.equal(callsOf(calls, 'fillRect').length, 0);
+  assert.equal(callsOf(calls, '=fillStyle').length, 0);
+
+  const hitCtx = createFakeCtx({ hitAlpha: 255 });
+  assert.equal(stage._getObjectsUnderPoint(5, 5, hitCtx.ctx), null);
+  assert.deepEqual(hitCtx.calls, []);
+  assert.equal(stage.getObjectUnderPoint({ stageX: 5, stageY: 5 } as any), stage);
 });
 
 test('nested group alpha multiplies only own alpha', () => {
@@ -268,4 +295,38 @@ test('Stage update delegates to Render.update', () => {
   stage.update();
   assert.equal(updateCount, 1);
   assert.deepEqual(calls, [['clearRect', 0, 0, 10, 10]]);
+});
+
+test('render does not call getConcatenatedDisplayProps', () => {
+  const { stage, calls } = makeStage();
+  const group: any = new mprc.Group();
+  group.x = 4;
+  group.y = 5;
+  const mask: any = new mprc.Graphics();
+  mask.x = 2;
+  mask.y = 3;
+  mask.fillStyle('#000').fillRect(0, 0, 5, 5);
+  group.mask = mask;
+  const fixed: any = new mprc.Rect(6, 8, { fillStyle: '#123' });
+  fixed.x = 2;
+  fixed.y = 3;
+  fixed.fixed = true;
+  const normal: any = new mprc.Rect(3, 4, { fillStyle: '#456' });
+  normal.x = 1;
+  group.add(fixed, normal);
+  stage.add(group);
+  const proto = Object.getPrototypeOf(mprc.Group.prototype) as any;
+  const original = proto.getConcatenatedDisplayProps;
+  let callsToDisplayProps = 0;
+  proto.getConcatenatedDisplayProps = function (this: any, ...args: any[]) {
+    callsToDisplayProps += 1;
+    return original.apply(this, args);
+  };
+  try {
+    stage.update();
+  } finally {
+    proto.getConcatenatedDisplayProps = original;
+  }
+  assert.equal(callsToDisplayProps, 0);
+  assert.equal(callsOf(calls, 'fillRect').length, 3);
 });

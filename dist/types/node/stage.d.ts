@@ -39,5 +39,6 @@ declare class Stage extends Group {
     private __dispatchEvent;
     start(): this;
     stop(): this;
+    destroy(): void;
 }
 export default Stage;

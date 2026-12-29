@@ -146,7 +146,9 @@ class Graphics extends Node {
   }
 
   render(ctx: CanvasContext): void {
-    this.cmds.forEach(cmd => {
+    const cmds = this.cmds;
+    for (let i = 0; i < cmds.length; i++) {
+      const cmd = cmds[i];
       const methodName = cmd[0];
       if (assMap[methodName]) {
         ctx[methodName] = cmd[1]![0];
@@ -155,15 +157,12 @@ class Graphics extends Node {
       } else if (methodName === 'fillGradient') {
         ctx.fillStyle = this.currentGradient;
       } else {
-        let result = (ctx[methodName] as (...args: unknown[]) => unknown).apply(
-          ctx,
-          Array.prototype.slice.call(cmd[1])
-        );
+        let result = (ctx[methodName] as Function).apply(ctx, cmd[1] as any);
         if (methodName === 'createRadialGradient' || methodName === 'createLinearGradient') {
           this.currentGradient = result as CanvasGradient;
         }
       }
-    });
+    }
   }
 }
 

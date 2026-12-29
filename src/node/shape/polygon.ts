@@ -21,6 +21,9 @@ class Polygon extends Shape {
   }
 
   draw(): void {
+    if (!this.vertex.length) {
+      return;
+    }
     this.clear().beginPath();
     this.strokeStyle(this.strokeColor);
     this.moveTo(this.vertex[0][0], this.vertex[0][1]);

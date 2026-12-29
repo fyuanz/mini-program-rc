@@ -348,12 +348,17 @@ export default class Node {
       const element = elements[i];
       const listeners = element[_captureEventListeners] && element[_captureEventListeners][type];
       if (listeners && listeners.length) {
-        listeners.forEach(({ listener, once }) => {
-          listener.call(this, event);
-          if (once) {
-            element.removeEventListener(event.type, listener, { capture: true });
+        const snapshot = listeners.slice(0);
+        for (let j = 0; j < snapshot.length; j++) {
+          const entry = snapshot[j];
+          entry.listener.call(element, event);
+          if (entry.once) {
+            const index = listeners.indexOf(entry);
+            if (index >= 0) {
+              listeners.splice(index, 1);
+            }
           }
-        });
+        }
       }
       if (!event.bubbles && event.cancelBubble) break;
     }
@@ -363,12 +368,17 @@ export default class Node {
         const element = elements[i];
         const listeners = element[_eventListeners] && element[_eventListeners][type];
         if (listeners && listeners.length) {
-          listeners.forEach(({ listener, once }) => {
-            listener.call(this, event);
-            if (once) {
-              element.removeEventListener(event.type, listener, { capture: false });
+          const snapshot = listeners.slice(0);
+          for (let j = 0; j < snapshot.length; j++) {
+            const entry = snapshot[j];
+            entry.listener.call(element, event);
+            if (entry.once) {
+              const index = listeners.indexOf(entry);
+              if (index >= 0) {
+                listeners.splice(index, 1);
+              }
             }
-          });
+          }
         }
         if (!event.bubbles || event.cancelBubble) break;
       }

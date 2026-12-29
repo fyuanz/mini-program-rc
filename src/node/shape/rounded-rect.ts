@@ -73,8 +73,9 @@ class RoundedRect extends Shape {
       this.lineTo(ex, ey);
     }
 
+    this.closePath();
+
     if (this.option.fillStyle) {
-      this.closePath();
       this.fillStyle(this.option.fillStyle);
       this.fill();
     }

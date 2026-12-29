@@ -198,6 +198,105 @@ test('custom node with playing flag but no update method does not break the fram
   }
 });
 
+test('frame loop stays scheduled and recoverable after update throws', () => {
+  for (const api of apis) {
+    const { fake, stage } = setup(api);
+    let fail = true;
+    const originalUpdate = stage.update;
+    stage.update = function () {
+      if (fail) {
+        fail = false;
+        throw new Error('update boom');
+      }
+      return originalUpdate.call(this);
+    };
+    stage.start();
+    const firstId = stage._rafId;
+    assert.throws(() => fake.raf.flush(0), /update boom/);
+    assert.notEqual(stage._rafId, null);
+    assert.notEqual(stage._rafId, firstId);
+    assert.equal(fake.raf.queue.length, 1);
+    assert.equal(fake.raf.queue[0].id, stage._rafId);
+
+    const before = fake.ctx.calls.length;
+    assert.equal(fake.raf.flush(100), true);
+    assert.ok(fake.ctx.calls.length > before);
+    assert.equal(stage._rafId, fake.raf.queue[0].id);
+
+    const activeId = stage._rafId;
+    assert.equal(stage.stop(), stage);
+    assert.equal(fake.raf.queue.length, 0);
+    assert.ok(fake.raf.cancelled.indexOf(activeId) >= 0);
+    assert.equal(stage._rafId, null);
+
+    assert.equal(stage.start(), stage);
+    assert.equal(fake.raf.queue.length, 1);
+    assert.equal(fake.raf.flush(200), true);
+    assert.equal(stage.stop(), stage);
+    assert.equal(fake.raf.queue.length, 0);
+  }
+});
+
+test('frame loop stays scheduled and stoppable after sprite update throws', () => {
+  for (const api of apis) {
+    const { fake, stage } = setup(api);
+    const sprite: any = new api.Sprite(makeFrames(), { frameRate: 10, loop: true });
+    sprite.play();
+    let fail = true;
+    const originalUpdate = sprite.update.bind(sprite);
+    sprite.update = function (dt: number) {
+      if (fail) {
+        fail = false;
+        throw new Error('sprite boom');
+      }
+      return originalUpdate(dt);
+    };
+    stage.add(sprite);
+    stage.start();
+    assert.equal(fake.raf.flush(0), true);
+    const firstId = stage._rafId;
+    assert.throws(() => fake.raf.flush(100), /sprite boom/);
+    assert.notEqual(stage._rafId, null);
+    assert.notEqual(stage._rafId, firstId);
+    assert.equal(fake.raf.queue.length, 1);
+    assert.equal(fake.raf.queue[0].id, stage._rafId);
+
+    assert.equal(fake.raf.flush(200), true);
+    assert.equal(sprite.currentFrame, 1);
+    const activeId = stage._rafId;
+    assert.equal(stage.stop(), stage);
+    assert.equal(fake.raf.queue.length, 0);
+    assert.ok(fake.raf.cancelled.indexOf(activeId) >= 0);
+    assert.equal(stage._rafId, null);
+  }
+});
+
+test('Stage.destroy stops frame loop, clears hitCtx and detaches children', () => {
+  for (const api of apis) {
+    const { fake, stage } = setup(api);
+    const hit = createFakeCanvas();
+    stage.setHitCanvas(hit.canvas);
+    const group: any = new api.Group();
+    const rect: any = new api.Rect(5, 5, { fillStyle: '#000' });
+    group.add(rect);
+    stage.add(group);
+    stage.start();
+    const id = stage._rafId;
+    assert.equal(stage.hitCtx, hit.ctx.ctx);
+
+    assert.equal(stage.destroy(), undefined);
+    assert.equal(stage._rafId, null);
+    assert.equal(stage._lastTime, null);
+    assert.equal(stage.hitCtx, null);
+    assert.equal(fake.raf.queue.length, 0);
+    assert.deepEqual(fake.raf.cancelled, [id]);
+    assert.deepEqual(stage.children, []);
+    assert.equal(group.parent, null);
+    assert.equal(rect.parent, group);
+    assert.equal(fake.raf.flush(100), false);
+  }
+});
+
 test('start throws a clear error when host lacks rAF methods', () => {
   for (const api of apis) {
     installWx(1);
