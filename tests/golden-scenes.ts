@@ -150,8 +150,106 @@ function graphicsAndShapes(api: any): Call[] {
   return fake.ctx.calls;
 }
 
+function fixedPositioning(api: any): Call[] {
+  installWx(2);
+  const fake = createFakeCanvas();
+  const stage: any = new api.Stage(fake.canvas, 200, 160);
+
+  const outer: any = new api.Group();
+  outer.x = 50;
+  outer.y = 60;
+  outer.scale = 2;
+  outer.rotation = 30;
+  outer.alpha = 0.5;
+  outer.shadow = { color: '#000000', offsetX: 2, offsetY: 3, blur: 4 };
+  outer.compositeOperation = 'multiply';
+
+  const fixedRect: any = new api.Rect(20, 10, { fillStyle: '#ff5500' });
+  fixedRect.x = 10;
+  fixedRect.y = 20;
+  fixedRect.fixed = true;
+  outer.add(fixedRect);
+
+  const fixedGroup: any = new api.Group();
+  fixedGroup.x = 30;
+  fixedGroup.y = 40;
+  fixedGroup.fixed = true;
+  const child: any = new api.Circle(6, { fillStyle: '#00aa88' });
+  child.x = 5;
+  child.y = 7;
+  fixedGroup.add(child);
+  outer.add(fixedGroup);
+
+  const normal: any = new api.Rect(10, 10, { fillStyle: '#0000ff' });
+  normal.x = 5;
+  normal.y = 6;
+  outer.add(normal);
+
+  stage.add(outer);
+  stage.update();
+  return fake.ctx.calls;
+}
+
+function svgPath(api: any): Call[] {
+  installWx(1);
+  const fake = createFakeCanvas();
+  const stage: any = new api.Stage(fake.canvas, 120, 100);
+
+  const graphics: any = new api.Graphics();
+  graphics.x = 5;
+  graphics.y = 6;
+  graphics
+    .path('M0 0 L10 0 10 10 h-5 v-5 C10 10 20 10 30 0 S40 -10 50 0 Q60 10 70 0 T90 0')
+    .strokeStyle('#123456')
+    .lineWidth(2)
+    .stroke();
+  stage.add(graphics);
+
+  const arcShape: any = new api.Path('M0 0 A5 5 0 0 1 10 0 Z', {
+    fillStyle: '#abcdef',
+    strokeStyle: '#222222',
+    lineWidth: 1
+  });
+  arcShape.x = 10;
+  arcShape.y = 40;
+  stage.add(arcShape);
+
+  const empty: any = new api.Path('', { fillStyle: '#ff0000' });
+  stage.add(empty);
+
+  stage.update();
+  return fake.ctx.calls;
+}
+
+function nodeFilter(api: any): Call[] {
+  installWx(1);
+  const fake = createFakeCanvas();
+  const stage: any = new api.Stage(fake.canvas, 120, 100);
+
+  const group: any = new api.Group();
+  group.x = 10;
+  group.y = 10;
+  group.filter = 'blur(4px) grayscale(100%)';
+  group.shadow = { color: '#000000', offsetX: 1, offsetY: 2, blur: 3 };
+
+  const rect: any = new api.Rect(20, 10, { fillStyle: '#ff0000' });
+  rect.filter = 'contrast(120%)';
+  group.add(rect);
+  stage.add(group);
+
+  const plain: any = new api.Rect(8, 8, { fillStyle: '#00ff00' });
+  plain.filter = '';
+  stage.add(plain);
+
+  stage.update();
+  return fake.ctx.calls;
+}
+
 export const scenes: GoldenScene[] = [
   { name: 'basic-stage', build: basicStage },
   { name: 'mask-clip', build: maskClip },
-  { name: 'graphics-shapes', build: graphicsAndShapes }
+  { name: 'graphics-shapes', build: graphicsAndShapes },
+  { name: 'fixed-positioning', build: fixedPositioning },
+  { name: 'svg-path', build: svgPath },
+  { name: 'node-filter', build: nodeFilter }
 ];
