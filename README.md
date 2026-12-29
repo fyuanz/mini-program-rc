@@ -4,6 +4,8 @@
 
 ## 特性
 
+- 高性能且松耦合的渲染架构
+- 超轻量级的代码体积
 - 基于微信小程序 Canvas 2D，按设备像素比缩放适配高清显示
 - 树状元素管理与 Group 嵌套，支持 transform、alpha、compositeOperation 等属性继承
 - 像素级事件体系，支持 tap、touchstart/touchmove/touchend 与单指 drag
