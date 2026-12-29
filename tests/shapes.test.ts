@@ -502,7 +502,7 @@ test('EquilateralPolygon initVertex and draw', () => {
   ]);
 });
 
-test('Bitmap caching, render and missing-src collision quirk', () => {
+test('Bitmap caching, render and missing-src isolation', () => {
   const cache: any = mprc.Bitmap.cache;
   for (const key of Object.keys(cache)) delete cache[key];
   const img1: any = { src: 'a.png', width: 10, height: 20 };
@@ -523,9 +523,14 @@ test('Bitmap caching, render and missing-src collision quirk', () => {
   const ba: any = new mprc.Bitmap(noSrcA);
   const bb: any = new mprc.Bitmap(noSrcB);
   assert.equal(ba.img, noSrcA);
-  assert.equal(bb.img, noSrcA);
-  assert.equal(bb.width, 1);
-  assert.equal(cache['undefined'], noSrcA);
+  assert.deepEqual(ba.rect, [0, 0, 1, 2]);
+  assert.equal(ba.width, 1);
+  assert.equal(ba.height, 2);
+  assert.equal(bb.img, noSrcB);
+  assert.equal(bb.width, 3);
+  assert.equal(bb.height, 4);
+  assert.equal(cache['undefined'], undefined);
+  assert.equal(Object.keys(cache).includes('undefined'), false);
 
   const fake = createFakeCtx();
   b1.render(fake.ctx);

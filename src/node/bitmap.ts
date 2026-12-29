@@ -9,7 +9,7 @@ class Bitmap extends Node {
 
   constructor(img: WeappImage) {
     super();
-    if (Bitmap.cache[img.src]) {
+    if (img.src && Bitmap.cache[img.src]) {
       this.img = Bitmap.cache[img.src];
       this.rect = [0, 0, this.img.width, this.img.height];
       this.width = this.img.width;
@@ -19,7 +19,7 @@ class Bitmap extends Node {
       this.rect = [0, 0, img.width, img.height];
       this.width = img.width;
       this.height = img.height;
-      Bitmap.cache[img.src] = img;
+      if (img.src) Bitmap.cache[img.src] = img;
     }
   }
 
