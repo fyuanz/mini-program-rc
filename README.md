@@ -80,6 +80,8 @@
 
 拷贝 dist 目录下的 main.js 到微信小程序项目中。
 
+npm 包的入口 `main` 已指向压缩版 `dist/main.min.js`，类型提示来自 `dist/types/index.d.ts`；直接拷贝文件使用时也可选用 `dist/main.min.js`。
+
 在 page 或者 component 中使用
 
 在页面的 wxml 里声明 canvas；基础库 2.16.1+ 无需额外 hit-canvas，低版本兜底见下文

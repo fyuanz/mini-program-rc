@@ -17,4 +17,4 @@ jobs:
       - run: npm test
       - run: npx tsc --noEmit
       - run: npm run build
-      - run: git diff --exit-code -- dist/main.js weapp/lib/main.js dist/types
+      - run: git diff --exit-code -- dist/main.js dist/main.min.js weapp/lib/main.js dist/types
