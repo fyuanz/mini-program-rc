@@ -2592,10 +2592,13 @@ function getTouchPosition(point, canvas) {
     if (typeof point.x === 'number' && typeof point.y === 'number') {
         return { x: point.x, y: point.y };
     }
-    var getRect = canvas.getBoundingClientRect;
-    if (typeof point.clientX === 'number' && typeof point.clientY === 'number' && typeof getRect === 'function') {
-        var rect = getRect.call(canvas);
-        return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+    if (typeof point.clientX === 'number' && typeof point.clientY === 'number') {
+        var getRect = canvas.getBoundingClientRect;
+        if (typeof getRect === 'function') {
+            var rect = getRect.call(canvas);
+            return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+        }
+        return { x: point.clientX, y: point.clientY };
     }
     return point;
 }

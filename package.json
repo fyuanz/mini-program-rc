@@ -14,7 +14,7 @@
   "main": "dist/main.js",
   "types": "dist/types/index.d.ts",
   "scripts": {
-    "test": "tsx --test tests/contract.test.ts tests/geom.test.ts tests/node.test.ts tests/render.test.ts tests/group.test.ts tests/shapes.test.ts tests/stage.test.ts tests/golden.test.ts tests/sprite.test.ts tests/features.test.ts tests/frameLoop.test.ts tests/web.test.ts tests/offscreenHit.test.ts",
+    "test": "tsx --test tests/contract.test.ts tests/geom.test.ts tests/node.test.ts tests/render.test.ts tests/group.test.ts tests/shapes.test.ts tests/stage.test.ts tests/golden.test.ts tests/sprite.test.ts tests/features.test.ts tests/frameLoop.test.ts tests/web.test.ts tests/offscreenHit.test.ts tests/minigame.test.ts",
     "watch": "webpack --watch",
     "start": "cross-env NODE_ENV=development webpack-dev-server --open",
     "build": "cross-env NODE_ENV=production webpack && tsc --declaration --emitDeclarationOnly --outDir dist/types",

@@ -81,10 +81,13 @@ export function getTouchPosition(point: TouchLike, canvas: WeappCanvas): TouchXY
   if (typeof point.x === 'number' && typeof point.y === 'number') {
     return { x: point.x, y: point.y };
   }
-  const getRect = (canvas as { getBoundingClientRect?: () => { left: number; top: number } }).getBoundingClientRect;
-  if (typeof point.clientX === 'number' && typeof point.clientY === 'number' && typeof getRect === 'function') {
-    const rect = getRect.call(canvas);
-    return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+  if (typeof point.clientX === 'number' && typeof point.clientY === 'number') {
+    const getRect = (canvas as { getBoundingClientRect?: () => { left: number; top: number } }).getBoundingClientRect;
+    if (typeof getRect === 'function') {
+      const rect = getRect.call(canvas);
+      return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+    }
+    return { x: point.clientX, y: point.clientY };
   }
   return point as TouchXY;
 }
