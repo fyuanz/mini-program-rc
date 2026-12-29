@@ -1,7 +1,7 @@
 {
   "name": "mini-program-rc",
   "version": "1.3.1",
-  "description": "一个轻量级的微信小程序 Canvas (type=\"2d\") 与 Web 浏览器 Canvas 2D 渲染引擎",
+  "description": "一个轻量级的 Canvas 2D 渲染引擎，支持微信小程序、微信小游戏、Web",
   "keywords": [
     "wechat miniprogram",
     "canvas",

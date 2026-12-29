@@ -1,12 +1,12 @@
 # mini-program-rc [![](https://img.shields.io/npm/v/mini-program-rc)](https://www.npmjs.com/package/mini-program-rc)
 
-一个轻量级的微信小程序 Canvas (type="2d") 与 Web 浏览器 Canvas 2D 渲染引擎
+一个轻量级的 Canvas 2D 渲染引擎，支持微信小程序、微信小游戏、Web。
 
 ## 特性
 
 - 高性能且松耦合的渲染架构
 - 超轻量级的代码体积
-- 基于微信小程序 / Web 浏览器 Canvas 2D，按设备像素比缩放适配高清显示
+- 基于 Canvas 2D，按设备像素比缩放适配高清显示
 - 树状元素管理与 Group 嵌套，支持 transform、alpha、compositeOperation 等属性继承
 - 像素级事件体系，支持 tap、touchstart/touchmove/touchend 与单指 drag
 - 支持可变形的 clip 裁剪，以及不叠加祖辈 transform 的 fixed 定位
