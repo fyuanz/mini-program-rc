@@ -12,6 +12,9 @@
 - 支持可以变形的 clip 裁剪体系
 - 内置文本、位图、绘图对象和多种矢量绘制对象
 - 内置图片加载器
+- 支持 Fixed 固定定位（不叠加祖辈 transform）
+- 支持 SVG Path 渲染
+- 支持 filter 滤镜（依赖宿主 CanvasRenderingContext2D.filter）
 
 ---
 
@@ -36,15 +39,19 @@
   - [Sprite](#sprite)
   - [Text](#text)
   - [Graphics](#graphics)
+    - [Graphics.path](#graphicspath)
   - [Shape](#shape)
     - [Rect](#rect)
     - [Circle](#circle)
     - [Ellipse](#ellipse)
+    - [Path](#path)
 - [属性](#属性)
   - [Transform](#transform)
   - [Alpha](#alpha)
   - [CompositeOperation](#compositeoperation)
   - [Shadow](#shadow)
+  - [Fixed](#fixed)
+  - [Filter](#filter)
   - [Stage](#stage-1)
 - [方法](#方法)
   - [destroy](#destroy)
@@ -55,7 +62,6 @@
   - [自定义 Element](#自定义-element)
 - [图片加载器](#图片加载器)
 - [注意事项](#注意事项)
-  - [暂不支持的功能](#暂不支持的功能)
 - [License](#license)
 
 ## 一分钟入门使用
@@ -383,6 +389,21 @@ setInterval(function () {
 }, 16);
 ```
 
+#### Graphics.path
+
+`path(d: string)` 接受 SVG path 的 `d` 字符串，解析后按 Canvas 指令追加到 `Graphics.cmds`，返回 `this` 支持连缀；支持 `M/m`、`L/l`、`H/h`、`V/v`、`C/c`、`S/s`、`Q/q`、`T/t`、`A/a`、`Z/z`。
+
+```JavaScript
+const g = new Graphics();
+g.path('M10 10 L60 10 A20 20 0 0 1 60 50 Z')
+  .fillStyle('#f4862c')
+  .fill()
+  .strokeStyle('black')
+  .stroke();
+stage.add(g);
+stage.update();
+```
+
 ### Shape
 
 #### Rect
@@ -403,6 +424,20 @@ const circle = new Circle(10);
 
 ```JavaScript
 const ellipse = new Ellipse(120, 20);
+```
+
+#### Path
+
+`Path(pathData: string, option?: ShapeOption)` 使用 SVG path 字符串绘制矢量形状，支持 `fillStyle`、`strokeStyle`、`lineWidth` 选项。
+
+```JavaScript
+const path = new Path('M0 0 L50 0 L50 50 Z', {
+  fillStyle: '#f4862c',
+  strokeStyle: '#000000',
+  lineWidth: 2
+});
+stage.add(path);
+stage.update();
 ```
 
 ## 属性
@@ -454,6 +489,44 @@ obj.shadow = {
   blur: 10
 };
 ```
+
+### Fixed
+
+| 属性名 | 描述                                       |
+| ------ | ------------------------------------------ |
+| fixed  | 是否相对 Stage 逻辑坐标固定定位，默认 false |
+
+`fixed = true` 的节点在渲染与命中检测时都不叠加祖辈 transform，只从自身矩阵开始；其子孙以该 fixed 节点矩阵为基准。`alpha`、`visible`、`shadow`、`compositeOperation` 仍沿完整祖先链继承，不受 fixed 影响。
+
+```JavaScript
+const group = new Group();
+group.x = 100;
+group.y = 50;
+group.scale = 2;
+
+const badge = new Rect(40, 20, { fillStyle: '#f4862c' });
+badge.fixed = true;
+badge.x = 10;
+badge.y = 10;
+group.add(badge);
+stage.add(group);
+stage.update();
+```
+
+### Filter
+
+| 属性名 | 描述                                              |
+| ------ | ------------------------------------------------- |
+| filter | CSS filter 字符串，默认 null，透传给 `ctx.filter` |
+
+```JavaScript
+const rect = new Rect(100, 100, { fillStyle: '#f4862c' });
+rect.filter = 'blur(4px) grayscale(100%)';
+stage.add(rect);
+stage.update();
+```
+
+该能力依赖宿主 `CanvasRenderingContext2D.filter`：微信开发者工具与 Web 环境有效，但微信真机暂不支持 `ctx.filter`（微信官方社区已确认）。在真机上需自行降级，例如使用 `shadow`、`compositeOperation` 或图片预滤镜。
 
 ### Stage
 
@@ -627,12 +700,6 @@ stage.update();
 - _项目的一些方法和属性与 Cax 相似，但有些不同，使用时请注意区分_
 
 - _该项目初始化传入参数为 canvas 对象而不是 ID，所以应获取 canvas 对象后初始化，具体请查看示例代码_
-
-### 暂不支持的功能
-
-- 不支持 Fixed 属性
-- 不支持 SVG Path 渲染：矢量绘制请使用 `Graphics` 和内置 Shape
-- 不支持滤镜（`filter`）：支持 `shadow` 与 `compositeOperation`
 
 项目轻量，使用简单，可用于对文字、图片、图形等绘制。适合海报、拼图、图表展示等项目开发。
 
