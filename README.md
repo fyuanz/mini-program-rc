@@ -22,6 +22,7 @@
 
 - [一分钟入门使用](#一分钟入门使用)
 - [Web 端使用](#web-端使用)
+- [微信小游戏使用](#微信小游戏使用)
 - [查看项目示例或二次开发](#查看项目示例或二次开发)
 - [内置对象](#内置对象)
   - [Group](#group)
@@ -259,6 +260,32 @@ window.addEventListener('beforeunload', () => stage.stop());
 ```
 
 页面卸载时请调用 `stage.stop()`（若启用了 `stage.start()` 帧循环，务必停止以避免后台持续运行）。
+
+## 微信小游戏使用
+
+微信小游戏通过 `wx.createCanvas()` 创建全屏主画布，使用 `wx.getSystemInfoSync()` 的 `windowWidth` / `windowHeight` 作为逻辑宽高传入 `new Stage(canvas, windowWidth, windowHeight)`。主画布没有 DOM `getBoundingClientRect`，`clientX` / `clientY` 会按全屏主画布（原点为左上角）自动换算为 Stage 坐标，无需手工转换。基础库 2.16.1+ 自动创建离屏 canvas 完成像素级命中检测，无需额外 hit-canvas 或调用 `setHitCanvas`。
+
+```JavaScript
+import mprc from './main.js';
+const { Stage, Rect } = mprc;
+
+const canvas = wx.createCanvas();
+const { windowWidth, windowHeight } = wx.getSystemInfoSync();
+const stage = new Stage(canvas, windowWidth, windowHeight);
+
+const rect = new Rect(100, 100, { fillStyle: '#f4862c' });
+rect.hitBox = [0, 0, 100, 100];
+stage.add(rect);
+stage.update();
+
+wx.onTouchStart(event => stage.touchStartHandler(event));
+wx.onTouchMove(event => stage.touchMoveHandler(event));
+wx.onTouchEnd(event => stage.touchEndHandler(event));
+
+stage.start();
+```
+
+需要连续动画或逐帧渲染时按需调用 `stage.start()`，小游戏 `onHide` / `onDestroy` 时调用 `stage.stop()` 停止帧循环。
 
 ## 查看项目示例或二次开发
 
@@ -816,7 +843,7 @@ stage.update();
 
 ## 注意事项
 
-- _本项目支持微信小程序 canvas 2D（基础库 2.9.0 以上版本）与 Web 浏览器 Canvas 2D_
+- _本项目支持微信小程序 canvas 2D（基础库 2.9.0 以上版本）、微信小游戏与 Web 浏览器 Canvas 2D_
 
 - _该项目初始化传入参数为 canvas 对象而不是 ID，所以应获取 canvas 对象后初始化，具体请查看示例代码（Web 端即 `document.querySelector('canvas')` 得到的元素）_
 
