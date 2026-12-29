@@ -34,8 +34,6 @@
       - [loadImage](#loadImage)
   - [Bitmap](#bitmap)
   - [Text](#text)
-    - [Text 方法](#text-方法)
-      - [getWidth](#getwidth)
   - [Graphics](#graphics)
   - [Shape](#shape)
     - [Rect](#rect)
@@ -294,7 +292,7 @@ const imgObj2 = await stage.loadImage('../logo.png');
 
 const bitmap = new Bitmap(imgObj2);
 stage.add(bitmap);
-stage.updata();
+stage.update();
 ```
 
 ### Bitmap
@@ -333,16 +331,6 @@ const text = new Text(item.key, {
   color: '#000000',
   baseline: 'bottom'
 });
-```
-
-#### Text 方法
-
-##### getWidth
-
-获取文本宽度
-
-```JavaScript
-textObj.getWidth();
 ```
 
 ### Graphics
@@ -489,7 +477,7 @@ obj.destroy();
 ## 裁剪
 
 ```JavaScript
-const stage = new Stage(600, 400, 'body');
+const stage = new Stage(canvas, 600, 400);
 const bitmap = new Bitmap(imgObj2);
 
 const clipPath = new Graphics();
@@ -502,7 +490,7 @@ stage.add(bitmap);
 使用下面的代码可以得到同样的效果:
 
 ```JavaScript
-const stage = new Stage(600, 400, 'body');
+const stage = new Stage(canvas, 600, 400);
 const bitmap = new Bitmap(imgObj2);
 
 const clipPath = new Graphics();
@@ -564,7 +552,7 @@ stage.update()
 
 ```JavaScript
 class Button extends Group {
-  constructor (option) {
+  constructor (stage, option) {
     super()
     this.width = option.width
     this.roundedRect = new  RoundedRect(option.width, option.height, option.r)
@@ -573,7 +561,7 @@ class Button extends Group {
       color: option.color
     })
 
-    this.text.x = option.width / 2 - this.text.getWidth() / 2 * this.text.scaleX
+    this.text.x = option.width / 2 - stage.getTextWidth(option.text, option.font) / 2 * this.text.scaleX
     this.text.y = option.height / 2 - 10 + 5 * this.text.scaleY
     this.add(this.roundedRect, this.text)
   }
@@ -585,7 +573,7 @@ export default Button
 使用:
 
 ```JavaScript
-const button = new Button({
+const button = new Button(stage, {
   width: 100,
   height: 40,
   text: 'Click Me!'
@@ -610,7 +598,7 @@ const imgObj2 = await stage.loadImage('../logo.png');
 
 const bitmap = new bitMap(imgObj2);
 stage.add(bitmap);
-stage.updata();
+stage.update();
 ```
 
 ## 注意事项
