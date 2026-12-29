@@ -28,6 +28,15 @@ export interface RenderableNode extends Node {
   render(ctx: CanvasContext): void;
 }
 
+function prependFixedAncestors(node: Node, mtx: Matrix2D): Matrix2D {
+  let o: Node | null = node;
+  while ((o = o.parent)) {
+    mtx.prependMatrix(o.getMatrix(o._props.matrix));
+    if (o.fixed) break;
+  }
+  return mtx;
+}
+
 export default class Node {
   parent: Node | null;
   [_eventListeners]: EventListeners;
@@ -60,6 +69,7 @@ export default class Node {
 
   hitBox: Array<number> | null;
   ignoreHit: boolean;
+  fixed: boolean;
 
   ___instanceof?: string;
 
@@ -94,6 +104,7 @@ export default class Node {
 
     this.hitBox = null;
     this.ignoreHit = false;
+    this.fixed = false;
   }
 
   get stage(): Node | null {
@@ -167,13 +178,10 @@ export default class Node {
     );
   }
 
-  getConcatenatedMatrix(matrix: Matrix2D): Matrix2D {
-    let o: Node | null = this;
+  getConcatenatedMatrix(matrix?: Matrix2D): Matrix2D {
     let mtx = this.getMatrix(matrix);
-    while ((o = o.parent)) {
-      mtx.prependMatrix(o.getMatrix(o._props.matrix));
-    }
-    return mtx;
+    if (this.fixed) return mtx;
+    return prependFixedAncestors(this, mtx);
   }
 
   getConcatenatedDisplayProps(props?: DisplayProps): DisplayProps {
@@ -182,10 +190,10 @@ export default class Node {
     let mtx = o.getMatrix(props.matrix);
     do {
       props.prepend(o.visible, o.alpha, o.shadow, o.compositeOperation);
-      if (o != this) {
-        mtx.prependMatrix(o.getMatrix(o._props.matrix));
-      }
     } while ((o = o.parent));
+    if (!this.fixed) {
+      prependFixedAncestors(this, mtx);
+    }
     return props;
   }
 

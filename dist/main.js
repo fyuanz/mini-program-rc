@@ -1006,8 +1006,13 @@ var Group = /** @class */ (function (_super) {
             return true;
         }
         var mtx = this._props.matrix;
-        var parent = target.parent;
-        mtx = parent ? parent.getConcatenatedMatrix(mtx) : mtx.identity();
+        if (target.fixed) {
+            mtx.identity();
+        }
+        else {
+            var parent_2 = target.parent;
+            mtx = parent_2 ? parent_2.getConcatenatedMatrix(mtx) : mtx.identity();
+        }
         mtx = mask.getMatrix(mask._props.matrix).prependMatrix(mtx);
         ctx.beginPath();
         ctx.setTransform(mtx.a, mtx.b, mtx.c, mtx.d, mtx.tx - x, mtx.ty - y);
@@ -1063,6 +1068,15 @@ var rectangle_1 = __importDefault(__webpack_require__(/*! ../geom/rectangle */ "
 var matrix2d_1 = __importDefault(__webpack_require__(/*! ../geom/matrix2d */ "./src/geom/matrix2d.ts"));
 var _eventListeners = Symbol('eventListeners');
 var _captureEventListeners = Symbol('captureEventListeners');
+function prependFixedAncestors(node, mtx) {
+    var o = node;
+    while ((o = o.parent)) {
+        mtx.prependMatrix(o.getMatrix(o._props.matrix));
+        if (o.fixed)
+            break;
+    }
+    return mtx;
+}
 var Node = /** @class */ (function () {
     function Node() {
         this[_eventListeners] = {};
@@ -1089,6 +1103,7 @@ var Node = /** @class */ (function () {
         this.compositeOperation = null;
         this.hitBox = null;
         this.ignoreHit = false;
+        this.fixed = false;
     }
     Object.defineProperty(Node.prototype, "stage", {
         get: function () {
@@ -1141,12 +1156,10 @@ var Node = /** @class */ (function () {
             mtx.appendTransform(o.x, o.y, o.scaleX, o.scaleY, o.rotation, o.skewX, o.skewY, o.regX, o.regY));
     };
     Node.prototype.getConcatenatedMatrix = function (matrix) {
-        var o = this;
         var mtx = this.getMatrix(matrix);
-        while ((o = o.parent)) {
-            mtx.prependMatrix(o.getMatrix(o._props.matrix));
-        }
-        return mtx;
+        if (this.fixed)
+            return mtx;
+        return prependFixedAncestors(this, mtx);
     };
     Node.prototype.getConcatenatedDisplayProps = function (props) {
         props = props ? props.identity() : new displayProps_1.default();
@@ -1154,10 +1167,10 @@ var Node = /** @class */ (function () {
         var mtx = o.getMatrix(props.matrix);
         do {
             props.prepend(o.visible, o.alpha, o.shadow, o.compositeOperation);
-            if (o != this) {
-                mtx.prependMatrix(o.getMatrix(o._props.matrix));
-            }
         } while ((o = o.parent));
+        if (!this.fixed) {
+            prependFixedAncestors(this, mtx);
+        }
         return props;
     };
     Node.prototype.getBounds = function () {
@@ -2262,6 +2275,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 var group_1 = __importDefault(__webpack_require__(/*! ../node/group */ "./src/node/group.ts"));
+var matrix2d_1 = __importDefault(__webpack_require__(/*! ../geom/matrix2d */ "./src/geom/matrix2d.ts"));
 var Render = /** @class */ (function () {
     function Render(ctx, width, height) {
         this.ctx = ctx;
@@ -2299,6 +2313,13 @@ var Render = /** @class */ (function () {
         var mask = o.mask;
         if (mtx) {
             ctx.transform(mtx.a, mtx.b, mtx.c, mtx.d, mtx.tx, mtx.ty);
+        }
+        if (o.fixed) {
+            var parentMtx = o.parent ? o.parent.getConcatenatedMatrix(new matrix2d_1.default()) : null;
+            if (parentMtx && !parentMtx.isIdentity()) {
+                parentMtx.invert();
+                ctx.transform(parentMtx.a, parentMtx.b, parentMtx.c, parentMtx.d, parentMtx.tx, parentMtx.ty);
+            }
         }
         mtx = o._props.matrix;
         if (mask) {

@@ -51,6 +51,7 @@ export default class Node {
     compositeOperation: string | null;
     hitBox: Array<number> | null;
     ignoreHit: boolean;
+    fixed: boolean;
     ___instanceof?: string;
     constructor();
     get stage(): Node | null;
@@ -61,7 +62,7 @@ export default class Node {
     unclip(): void;
     setTransform(x: number, y: number, scaleX: number, scaleY: number, rotation: number, skewX: number, skewY: number, regX: number, regY: number): this;
     getMatrix(matrix?: Matrix2D): Matrix2D;
-    getConcatenatedMatrix(matrix: Matrix2D): Matrix2D;
+    getConcatenatedMatrix(matrix?: Matrix2D): Matrix2D;
     getConcatenatedDisplayProps(props?: DisplayProps): DisplayProps;
     getBounds(): Rectangle | null;
     setBounds(x: number | null, y: number, width: number, height: number): void;

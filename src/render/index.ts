@@ -48,6 +48,13 @@ export default class Render {
     if (mtx) {
       ctx.transform(mtx.a, mtx.b, mtx.c, mtx.d, mtx.tx, mtx.ty);
     }
+    if (o.fixed) {
+      const parentMtx = o.parent ? o.parent.getConcatenatedMatrix(new Matrix2D()) : null;
+      if (parentMtx && !parentMtx.isIdentity()) {
+        parentMtx.invert();
+        ctx.transform(parentMtx.a, parentMtx.b, parentMtx.c, parentMtx.d, parentMtx.tx, parentMtx.ty);
+      }
+    }
     mtx = o._props.matrix;
 
     if (mask) {

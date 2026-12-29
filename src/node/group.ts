@@ -141,8 +141,12 @@ export default class Group extends Node {
       return true;
     }
     let mtx = this._props.matrix;
-    let parent = target.parent;
-    mtx = parent ? parent.getConcatenatedMatrix(mtx) : mtx.identity();
+    if (target.fixed) {
+      mtx.identity();
+    } else {
+      let parent = target.parent;
+      mtx = parent ? parent.getConcatenatedMatrix(mtx) : mtx.identity();
+    }
     mtx = mask.getMatrix(mask._props.matrix).prependMatrix(mtx);
 
     ctx.beginPath();
