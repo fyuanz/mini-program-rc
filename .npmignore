@@ -2,6 +2,9 @@
 node_modules
 weapp
 moka
+docs
+.workbuddy
+AGENTS.md
 
 # local env files
 .env.local
