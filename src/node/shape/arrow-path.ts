@@ -5,13 +5,13 @@ interface ArrowPathOption extends ShapeOption {
 }
 
 class ArrowPath extends Shape {
-  path: TouchPoint[];
+  path: TouchPoint[] & ((d: string) => this);
   option: ArrowPathOption;
 
   constructor(path: TouchPoint[], option?: ArrowPathOption) {
     super();
 
-    this.path = path;
+    this.path = path as TouchPoint[] & ((d: string) => this);
     this.option = Object.assign(
       {
         strokeStyle: 'black',

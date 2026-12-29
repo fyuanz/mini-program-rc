@@ -1,5 +1,5 @@
 import Node from './node';
-type Command = [string, IArguments?];
+type Command = [string, (any[] | IArguments)?];
 declare class Graphics extends Node {
     cmds: Command[];
     currentGradient: CanvasGradient | null;
@@ -31,6 +31,7 @@ declare class Graphics extends Node {
     addColorStop(...params: unknown[]): this;
     fillGradient(...params: unknown[]): this;
     arcTo(...params: unknown[]): this;
+    path(d: string): this;
     render(ctx: CanvasContext): void;
 }
 export default Graphics;

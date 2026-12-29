@@ -497,6 +497,7 @@ var polygon_1 = __importDefault(__webpack_require__(/*! ./node/shape/polygon */ 
 var sector_1 = __importDefault(__webpack_require__(/*! ./node/shape/sector */ "./src/node/shape/sector.ts"));
 var equilateral_polygon_1 = __importDefault(__webpack_require__(/*! ./node/shape/equilateral-polygon */ "./src/node/shape/equilateral-polygon.ts"));
 var sprite_1 = __importDefault(__webpack_require__(/*! ./node/sprite */ "./src/node/sprite.ts"));
+var path_1 = __importDefault(__webpack_require__(/*! ./node/shape/path */ "./src/node/shape/path.ts"));
 var utils = __importStar(__webpack_require__(/*! ./utils/util */ "./src/utils/util.ts"));
 var mprc = {
     Render: index_1.default,
@@ -515,7 +516,8 @@ var mprc = {
     Sector: sector_1.default,
     EquilateralPolygon: equilateral_polygon_1.default,
     loadImage: utils.loadImage,
-    Sprite: sprite_1.default
+    Sprite: sprite_1.default,
+    Path: path_1.default
 };
 exports["default"] = mprc;
 
@@ -608,6 +610,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 var node_1 = __importDefault(__webpack_require__(/*! ./node */ "./src/node/node.ts"));
+var svgPath_1 = __webpack_require__(/*! ../utils/svgPath */ "./src/utils/svgPath.ts");
 var assMap = {
     fillStyle: true,
     strokeStyle: true,
@@ -819,6 +822,13 @@ var Graphics = /** @class */ (function (_super) {
             params[_i] = arguments[_i];
         }
         return record(this, 'arcTo', arguments);
+    };
+    Graphics.prototype.path = function (d) {
+        var cmds = (0, svgPath_1.parseSvgPath)(d);
+        for (var i = 0; i < cmds.length; i++) {
+            this.cmds.push([cmds[i][0], cmds[i][1]]);
+        }
+        return this;
     };
     Graphics.prototype.render = function (ctx) {
         var _this = this;
@@ -1635,6 +1645,62 @@ exports["default"] = EquilateralPolygon;
 
 /***/ },
 
+/***/ "./src/node/shape/path.ts"
+/*!********************************!*\
+  !*** ./src/node/shape/path.ts ***!
+  \********************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __extends = (this && this.__extends) || (function () {
+    var extendStatics = function (d, b) {
+        extendStatics = Object.setPrototypeOf ||
+            ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
+            function (d, b) { for (var p in b) if (Object.prototype.hasOwnProperty.call(b, p)) d[p] = b[p]; };
+        return extendStatics(d, b);
+    };
+    return function (d, b) {
+        if (typeof b !== "function" && b !== null)
+            throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+        extendStatics(d, b);
+        function __() { this.constructor = d; }
+        d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+    };
+})();
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+var shape_1 = __importDefault(__webpack_require__(/*! ./shape */ "./src/node/shape/shape.ts"));
+var Path = /** @class */ (function (_super) {
+    __extends(Path, _super);
+    function Path(pathData, option) {
+        var _this = _super.call(this) || this;
+        _this.pathData = pathData;
+        _this.option = option || {};
+        return _this;
+    }
+    Path.prototype.draw = function () {
+        this.path(this.pathData);
+        if (this.option.fillStyle) {
+            this.fillStyle(this.option.fillStyle);
+            this.fill();
+        }
+        if (this.option.strokeStyle) {
+            this.strokeStyle(this.option.strokeStyle);
+            if (typeof this.option.lineWidth === 'number') {
+                this.lineWidth(this.option.lineWidth);
+            }
+            this.stroke();
+        }
+    };
+    return Path;
+}(shape_1.default));
+exports["default"] = Path;
+
+
+/***/ },
+
 /***/ "./src/node/shape/polygon.ts"
 /*!***********************************!*\
   !*** ./src/node/shape/polygon.ts ***!
@@ -2364,6 +2430,262 @@ var Render = /** @class */ (function () {
     return Render;
 }());
 exports["default"] = Render;
+
+
+/***/ },
+
+/***/ "./src/utils/svgPath.ts"
+/*!******************************!*\
+  !*** ./src/utils/svgPath.ts ***!
+  \******************************/
+(__unused_webpack_module, exports) {
+
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.parseSvgPath = parseSvgPath;
+var TOKEN_RE = /[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?/g;
+var ARITY = {
+    M: 2,
+    L: 2,
+    H: 1,
+    V: 1,
+    C: 6,
+    S: 4,
+    Q: 4,
+    T: 2,
+    A: 7,
+    Z: 0
+};
+function tokenize(d) {
+    var source = String(d == null ? '' : d);
+    var tokens = [];
+    var pos = 0;
+    while (pos < source.length) {
+        var ch = source[pos];
+        if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === ',') {
+            pos++;
+            continue;
+        }
+        TOKEN_RE.lastIndex = pos;
+        var match = TOKEN_RE.exec(source);
+        if (!match || match.index !== pos)
+            break;
+        if (/^[a-zA-Z]$/.test(match[0]))
+            tokens.push({ cmd: match[0] });
+        else
+            tokens.push({ num: Number(match[0]) });
+        pos = TOKEN_RE.lastIndex;
+    }
+    return tokens;
+}
+function appendArc(cmds, x1, y1, rx, ry, rotationDeg, largeArc, sweep, x2, y2) {
+    if (x1 === x2 && y1 === y2)
+        return;
+    rx = Math.abs(rx);
+    ry = Math.abs(ry);
+    if (rx === 0 || ry === 0) {
+        cmds.push(['lineTo', [x2, y2]]);
+        return;
+    }
+    var phi = (rotationDeg * Math.PI) / 180;
+    var cosPhi = Math.cos(phi);
+    var sinPhi = Math.sin(phi);
+    var dx = (x1 - x2) / 2;
+    var dy = (y1 - y2) / 2;
+    var x1p = cosPhi * dx + sinPhi * dy;
+    var y1p = -sinPhi * dx + cosPhi * dy;
+    var lambda = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry);
+    if (lambda > 1) {
+        var scale = Math.sqrt(lambda);
+        rx *= scale;
+        ry *= scale;
+    }
+    var denom = rx * rx * y1p * y1p + ry * ry * x1p * x1p;
+    var ratio = Math.max(0, (rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p) / denom);
+    var coef = (largeArc === sweep ? -1 : 1) * Math.sqrt(ratio);
+    var cxp = coef * ((rx * y1p) / ry);
+    var cyp = coef * ((-ry * x1p) / rx);
+    var cx = cosPhi * cxp - sinPhi * cyp + (x1 + x2) / 2;
+    var cy = sinPhi * cxp + cosPhi * cyp + (y1 + y2) / 2;
+    var ux = (x1p - cxp) / rx;
+    var uy = (y1p - cyp) / ry;
+    var vx = (-x1p - cxp) / rx;
+    var vy = (-y1p - cyp) / ry;
+    var dot = Math.max(-1, Math.min(1, ux * vx + uy * vy));
+    var delta = Math.acos(dot);
+    if (ux * vy - uy * vx < 0)
+        delta = -delta;
+    if (!sweep && delta > 0)
+        delta -= 2 * Math.PI;
+    if (sweep && delta < 0)
+        delta += 2 * Math.PI;
+    var startAngle = Math.atan2(uy, ux) + phi;
+    cmds.push(['arc', [cx, cy, rx, startAngle, startAngle + delta, !sweep]]);
+}
+function parseSvgPath(d) {
+    var tokens = tokenize(d);
+    var cmds = [];
+    var index = 0;
+    var x = 0;
+    var y = 0;
+    var startX = 0;
+    var startY = 0;
+    var prevCmd = '';
+    var cubicCtrl = null;
+    var quadCtrl = null;
+    var peekNumber = function () {
+        var tok = tokens[index];
+        return tok && 'num' in tok ? tok.num : null;
+    };
+    var takeNumber = function () {
+        var n = peekNumber();
+        if (n !== null)
+            index++;
+        return n;
+    };
+    while (index < tokens.length) {
+        var tok = tokens[index];
+        if (!('cmd' in tok))
+            break;
+        var letter = tok.cmd;
+        var upper = letter.toUpperCase();
+        if (!(upper in ARITY))
+            break;
+        index++;
+        var relative = letter !== upper;
+        var active = upper;
+        var first = true;
+        while (true) {
+            var arity = ARITY[active];
+            if (arity === 0) {
+                cmds.push(['closePath', []]);
+                x = startX;
+                y = startY;
+                cubicCtrl = null;
+                quadCtrl = null;
+                prevCmd = 'Z';
+                break;
+            }
+            var nums = [];
+            var complete = true;
+            for (var k = 0; k < arity; k++) {
+                var n = takeNumber();
+                if (n === null) {
+                    complete = false;
+                    break;
+                }
+                nums.push(n);
+            }
+            if (!complete)
+                break;
+            var nx = 0;
+            var ny = 0;
+            switch (active) {
+                case 'M':
+                case 'L':
+                    nx = relative ? x + nums[0] : nums[0];
+                    ny = relative ? y + nums[1] : nums[1];
+                    cmds.push([active === 'M' ? 'moveTo' : 'lineTo', [nx, ny]]);
+                    if (active === 'M') {
+                        startX = nx;
+                        startY = ny;
+                    }
+                    x = nx;
+                    y = ny;
+                    cubicCtrl = null;
+                    quadCtrl = null;
+                    break;
+                case 'H':
+                    nx = relative ? x + nums[0] : nums[0];
+                    cmds.push(['lineTo', [nx, y]]);
+                    x = nx;
+                    cubicCtrl = null;
+                    quadCtrl = null;
+                    break;
+                case 'V':
+                    ny = relative ? y + nums[0] : nums[0];
+                    cmds.push(['lineTo', [x, ny]]);
+                    y = ny;
+                    cubicCtrl = null;
+                    quadCtrl = null;
+                    break;
+                case 'C': {
+                    var c1x = relative ? x + nums[0] : nums[0];
+                    var c1y = relative ? y + nums[1] : nums[1];
+                    var c2x = relative ? x + nums[2] : nums[2];
+                    var c2y = relative ? y + nums[3] : nums[3];
+                    nx = relative ? x + nums[4] : nums[4];
+                    ny = relative ? y + nums[5] : nums[5];
+                    cmds.push(['bezierCurveTo', [c1x, c1y, c2x, c2y, nx, ny]]);
+                    cubicCtrl = [c2x, c2y];
+                    quadCtrl = null;
+                    x = nx;
+                    y = ny;
+                    break;
+                }
+                case 'S': {
+                    var reflected = (prevCmd === 'C' || prevCmd === 'S') && cubicCtrl !== null;
+                    var c1x = reflected ? 2 * x - cubicCtrl[0] : x;
+                    var c1y = reflected ? 2 * y - cubicCtrl[1] : y;
+                    var c2x = relative ? x + nums[0] : nums[0];
+                    var c2y = relative ? y + nums[1] : nums[1];
+                    nx = relative ? x + nums[2] : nums[2];
+                    ny = relative ? y + nums[3] : nums[3];
+                    cmds.push(['bezierCurveTo', [c1x, c1y, c2x, c2y, nx, ny]]);
+                    cubicCtrl = [c2x, c2y];
+                    quadCtrl = null;
+                    x = nx;
+                    y = ny;
+                    break;
+                }
+                case 'Q': {
+                    var cpx = relative ? x + nums[0] : nums[0];
+                    var cpy = relative ? y + nums[1] : nums[1];
+                    nx = relative ? x + nums[2] : nums[2];
+                    ny = relative ? y + nums[3] : nums[3];
+                    cmds.push(['quadraticCurveTo', [cpx, cpy, nx, ny]]);
+                    quadCtrl = [cpx, cpy];
+                    cubicCtrl = null;
+                    x = nx;
+                    y = ny;
+                    break;
+                }
+                case 'T': {
+                    var reflected = (prevCmd === 'Q' || prevCmd === 'T') && quadCtrl !== null;
+                    var cpx = reflected ? 2 * x - quadCtrl[0] : x;
+                    var cpy = reflected ? 2 * y - quadCtrl[1] : y;
+                    nx = relative ? x + nums[0] : nums[0];
+                    ny = relative ? y + nums[1] : nums[1];
+                    cmds.push(['quadraticCurveTo', [cpx, cpy, nx, ny]]);
+                    quadCtrl = [cpx, cpy];
+                    cubicCtrl = null;
+                    x = nx;
+                    y = ny;
+                    break;
+                }
+                case 'A': {
+                    nx = relative ? x + nums[5] : nums[5];
+                    ny = relative ? y + nums[6] : nums[6];
+                    appendArc(cmds, x, y, nums[0], nums[1], nums[2], nums[3] !== 0, nums[4] !== 0, nx, ny);
+                    x = nx;
+                    y = ny;
+                    cubicCtrl = null;
+                    quadCtrl = null;
+                    break;
+                }
+            }
+            prevCmd = active.toUpperCase();
+            if (first && active === 'M') {
+                active = relative ? 'l' : 'L';
+            }
+            first = false;
+            if (peekNumber() === null)
+                break;
+        }
+    }
+    return cmds;
+}
+exports["default"] = parseSvgPath;
 
 
 /***/ },

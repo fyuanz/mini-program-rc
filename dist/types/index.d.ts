@@ -14,6 +14,7 @@ import Polygon from './node/shape/polygon';
 import Sector from './node/shape/sector';
 import EquilateralPolygon from './node/shape/equilateral-polygon';
 import Sprite from './node/sprite';
+import Path from './node/shape/path';
 import * as utils from './utils/util';
 declare const mprc: {
     Render: typeof Render;
@@ -33,5 +34,6 @@ declare const mprc: {
     EquilateralPolygon: typeof EquilateralPolygon;
     loadImage: typeof utils.loadImage;
     Sprite: typeof Sprite;
+    Path: typeof Path;
 };
 export default mprc;

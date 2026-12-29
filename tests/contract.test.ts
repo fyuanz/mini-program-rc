@@ -26,7 +26,8 @@ const EXPORT_KEYS = [
   'Sector',
   'EquilateralPolygon',
   'loadImage',
-  'Sprite'
+  'Sprite',
+  'Path'
 ];
 
 const PROTO_METHODS: Record<string, string[]> = {
@@ -85,6 +86,7 @@ const PROTO_METHODS: Record<string, string[]> = {
     'addColorStop',
     'fillGradient',
     'arcTo',
+    'path',
     'render'
   ],
   Shape: ['draw', 'render'],
@@ -96,7 +98,8 @@ const PROTO_METHODS: Record<string, string[]> = {
   Polygon: ['draw'],
   Sector: ['draw'],
   EquilateralPolygon: ['initVertex', 'draw'],
-  Sprite: ['play', 'pause', 'stop', 'gotoAndStop', 'update', '_applyFrame']
+  Sprite: ['play', 'pause', 'stop', 'gotoAndStop', 'update', '_applyFrame'],
+  Path: ['draw']
 };
 
 const CTOR_ARITY: Record<string, number> = {
@@ -116,7 +119,8 @@ const CTOR_ARITY: Record<string, number> = {
   Sector: 4,
   EquilateralPolygon: 3,
   loadImage: 2,
-  Sprite: 2
+  Sprite: 2,
+  Path: 2
 };
 
 const BASE_OWN = [
@@ -173,6 +177,7 @@ const OWN_KEYS: Record<string, string[]> = {
   ArrowPath: [...GRAPHICS_OWN, 'path', 'option'],
   Polygon: [...GRAPHICS_OWN, 'vertex', 'options', 'strokeColor', 'fillColor'],
   EquilateralPolygon: [...GRAPHICS_OWN, 'num', 'r', 'options', 'vertex'],
+  Path: [...GRAPHICS_OWN, 'pathData', 'option'],
   Text: [...BASE_OWN, 'text', 'font', 'color', 'textAlign', 'baseline'],
   Bitmap: [...BASE_OWN, 'img', 'rect', 'width', 'height'],
   Sprite: [...BASE_OWN, 'img', 'rect', 'width', 'height', 'frames', 'frameRate', 'loop', 'currentFrame', 'playing', '_elapsed']
@@ -220,6 +225,8 @@ function instantiate(name: string): any {
       return new mprc.EquilateralPolygon(3, 10);
     case 'Sprite':
       return new mprc.Sprite([{ width: 10, height: 20 }]);
+    case 'Path':
+      return new mprc.Path('M0 0 L10 10');
     default:
       throw new Error('unknown export ' + name);
   }
@@ -289,7 +296,7 @@ test('prototype inheritance chains are stable', () => {
   assert.equal(Object.getPrototypeOf(mprc.Group.prototype).constructor.name, 'Node');
   assert.equal(Object.getPrototypeOf(mprc.Shape.prototype), mprc.Graphics.prototype);
   assert.equal(Object.getPrototypeOf(mprc.Graphics.prototype).constructor.name, 'Node');
-  for (const key of ['Rect', 'Circle', 'RoundedRect', 'ArrowPath', 'Ellipse', 'Polygon', 'Sector', 'EquilateralPolygon']) {
+  for (const key of ['Rect', 'Circle', 'RoundedRect', 'ArrowPath', 'Ellipse', 'Polygon', 'Sector', 'EquilateralPolygon', 'Path']) {
     assert.equal(Object.getPrototypeOf((mprc as any)[key].prototype), mprc.Shape.prototype, key);
   }
   assert.equal(Object.getPrototypeOf(mprc.Bitmap.prototype).constructor.name, 'Node');

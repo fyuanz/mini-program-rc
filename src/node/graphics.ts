@@ -1,6 +1,7 @@
 import Node from './node';
+import { parseSvgPath } from '../utils/svgPath';
 
-type Command = [string, IArguments?];
+type Command = [string, (any[] | IArguments)?];
 
 const assMap: Record<string, boolean> = {
   fillStyle: true,
@@ -134,6 +135,14 @@ class Graphics extends Node {
 
   arcTo(...params: unknown[]) {
     return record(this, 'arcTo', arguments);
+  }
+
+  path(d: string) {
+    const cmds = parseSvgPath(d);
+    for (let i = 0; i < cmds.length; i++) {
+      this.cmds.push([cmds[i][0], cmds[i][1]]);
+    }
+    return this;
   }
 
   render(ctx: CanvasContext): void {
