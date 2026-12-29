@@ -19,12 +19,18 @@ class Sector extends Shape {
     this.beginPath()
       .moveTo(0, 0)
       .arc(0, 0, this.r, this.from, this.to)
-      .closePath()
-      .fillStyle(this.option.fillStyle)
-      .fill()
-      .strokeStyle(this.option.strokeStyle)
-      .lineWidth(this.option.lineWidth)
-      .stroke();
+      .closePath();
+    if (this.option.fillStyle) {
+      this.fillStyle(this.option.fillStyle);
+    }
+    this.fill();
+    if (this.option.strokeStyle) {
+      this.strokeStyle(this.option.strokeStyle);
+    }
+    if (typeof this.option.lineWidth === 'number') {
+      this.lineWidth(this.option.lineWidth);
+    }
+    this.stroke();
   }
 }
 

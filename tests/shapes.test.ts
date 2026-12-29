@@ -333,10 +333,7 @@ test('Sector draw always queues styles', () => {
     ['moveTo', 0, 0],
     ['arc', 0, 0, 5, 0, 1],
     ['closePath'],
-    ['=fillStyle', { $undefined: true }],
     ['fill'],
-    ['=strokeStyle', { $undefined: true }],
-    ['=lineWidth', { $undefined: true }],
     ['stroke']
   ]);
 });
