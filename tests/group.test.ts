@@ -60,7 +60,7 @@ test('Group removeChildAt, empty and return values', () => {
   assert.equal(b.parent, null);
 });
 
-test('Group replace normal case and foreign parent quirk', () => {
+test('Group replace normal case and foreign parent rejection', () => {
   const a: any = new mprc.Rect(1, 1);
   const b: any = new mprc.Rect(1, 1);
   const c: any = new mprc.Rect(1, 1);
@@ -79,15 +79,16 @@ test('Group replace normal case and foreign parent quirk', () => {
   const group2 = makeGroup();
   group2.add(first);
   const x: any = new mprc.Rect(3, 3);
-  group2.replace(x, foreign);
-  assert.deepEqual(group2.children, [x]);
-  assert.equal(first.parent, null);
+  assert.throws(() => group2.replace(x, foreign), /pre is not a child/);
+  assert.deepEqual(group2.children, [first]);
+  assert.equal(first.parent, group2);
   assert.deepEqual(foreignParent.children, [foreign]);
+  assert.equal(x.parent, null);
 
-  assert.throws(() => {
-    const orphan: any = new mprc.Rect(1, 1);
-    group2.replace(new mprc.Rect(1, 1), orphan);
-  }, TypeError);
+  const orphan: any = new mprc.Rect(1, 1);
+  assert.throws(() => group2.replace(new mprc.Rect(1, 1), orphan), /pre is not a child/);
+  assert.deepEqual(group2.children, [first]);
+  assert.equal(first.parent, group2);
 });
 
 test('Group remove semantics', () => {

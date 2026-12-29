@@ -39,7 +39,10 @@ export default class Group extends Node {
   }
 
   replace(current: Node, pre: Node): void {
-    const index = pre.parent!.children!.indexOf(pre);
+    const index = this.children.indexOf(pre);
+    if (index < 0) {
+      throw new Error('Group.replace: pre is not a child of this group');
+    }
     this.removeChildAt(index);
     this.addChildAt(current, index);
   }
