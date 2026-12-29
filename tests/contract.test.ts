@@ -261,7 +261,7 @@ test('dist entry has CommonJS default-export shape', () => {
 test('package.json keeps entry fields', () => {
   const pkg = requireFromProject('./package.json');
   assert.equal(pkg.name, 'mini-program-rc');
-  assert.equal(pkg.main, 'dist/main.js');
+  assert.equal(pkg.main, 'dist/main.min.js');
   assert.equal(pkg.license, 'MIT');
 });
 
