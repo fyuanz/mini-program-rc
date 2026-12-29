@@ -71,7 +71,7 @@ test('invisible children are skipped by render and update', () => {
   assert.deepEqual(calls, [['clearRect', 0, 0, 200, 400]]);
 });
 
-test('nested group alpha quirk is locked as baseline', () => {
+test('nested group alpha multiplies only own alpha', () => {
   const { stage, calls } = makeStage();
   const group: any = new mprc.Group();
   group.alpha = 0.5;
@@ -88,7 +88,7 @@ test('nested group alpha quirk is locked as baseline', () => {
     ['=globalAlpha', 0.5],
     ['save'],
     ['transform', 1, 0, 0, 1, 0, 0],
-    ['=globalAlpha', 0.125],
+    ['=globalAlpha', 0.25],
     ['=fillStyle', '#0f0'],
     ['fillRect', 0, 0, 10, 10],
     ['restore'],
@@ -219,7 +219,7 @@ test('nested alpha with clean powers produces exact ctx values', () => {
   stage.update();
   assert.deepEqual(
     callsOf(calls, '=globalAlpha').map(c => c[1]),
-    [0.5, 0.125]
+    [0.5, 0.25]
   );
 });
 

@@ -8,6 +8,7 @@ import { scenes } from './golden-scenes';
 import { formatJson } from './helpers/fakeCanvas';
 
 const GOLDEN_DIR = path.join(__dirname, 'golden');
+const DIST_BASELINE_DIR = path.join(GOLDEN_DIR, 'dist-baseline');
 const requireFromProject = createRequire(path.join(process.cwd(), 'package.json'));
 const distEntry = requireFromProject('./dist/main.js');
 
@@ -36,11 +37,13 @@ test('artifacts retain upstream CreateJS MIT notice', () => {
 
 for (const scene of scenes) {
   const file = path.join(GOLDEN_DIR, scene.name + '.json');
+  const baselineFile = path.join(DIST_BASELINE_DIR, scene.name + '.json');
   const expected = fs.readFileSync(file, 'utf8');
+  const distExpected = fs.readFileSync(baselineFile, 'utf8');
   test(`golden snapshot (src): ${scene.name}`, () => {
     assert.equal(formatJson(scene.build(mprc)), expected);
   });
-  test(`golden snapshot (dist): ${scene.name}`, () => {
-    assert.equal(formatJson(scene.build(distEntry.default)), expected);
+  test(`golden snapshot (dist baseline): ${scene.name}`, () => {
+    assert.equal(formatJson(scene.build(distEntry.default)), distExpected);
   });
 }

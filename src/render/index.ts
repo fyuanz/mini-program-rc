@@ -67,7 +67,7 @@ export default class Render {
     let props = o.getConcatenatedDisplayProps(o._props);
     mtx = props.matrix;
 
-    ctx.globalAlpha *= o._props.alpha;
+    ctx.globalAlpha *= o.alpha;
     if (o.compositeOperation) {
       ctx.globalCompositeOperation = o.compositeOperation;
     }

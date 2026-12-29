@@ -70,7 +70,7 @@
   ],
   [
     "=globalAlpha",
-    0.125
+    0.25
   ],
   [
     "=fillStyle",
@@ -115,7 +115,7 @@
   ],
   [
     "=globalAlpha",
-    0.125
+    0.25
   ],
   [
     "save"
@@ -131,7 +131,7 @@
   ],
   [
     "=globalAlpha",
-    0.03125
+    0.25
   ],
   [
     "beginPath"
