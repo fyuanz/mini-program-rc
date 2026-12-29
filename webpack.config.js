@@ -1,13 +1,6 @@
-const fs = require('fs');
 const path = require('path');
-const webpack = require('webpack');
 
 const devtool = process.env.NODE_ENV === 'production' ? false : 'inline-source-map';
-
-function licenseBanner() {
-  const source = fs.readFileSync(path.resolve(__dirname, 'src/geom/matrix2d.ts'), 'utf8');
-  return source.slice(0, source.indexOf('*/') + 2);
-}
 
 module.exports = (env = {}) => {
   const min = Boolean(env.min);
@@ -30,17 +23,6 @@ module.exports = (env = {}) => {
     devServer: {
       static: './dist'
     },
-    plugins: min ? [new webpack.BannerPlugin({ banner: licenseBanner(), raw: true, entryOnly: true })] : [],
-    optimization: min
-      ? {
-          minimizeOptions: {
-            javascript: {
-              compress: { passes: 2 },
-              format: { comments: /Copyright \(c\) 2010 gskinner\.com, inc\./ }
-            }
-          }
-        }
-      : undefined,
     output: {
       library: 'miniProgramRC',
       libraryTarget: 'umd',
