@@ -172,6 +172,32 @@ test('non-playing sprites are not advanced', () => {
   }
 });
 
+test('custom node with playing flag but no update method does not break the frame loop', () => {
+  for (const api of apis) {
+    const { fake, stage } = setup(api);
+    const outer: any = new api.Group();
+    const custom: any = new api.Group();
+    custom.playing = true;
+    const rect: any = new api.Rect(10, 10, { fillStyle: '#ff0000' });
+    custom.add(rect);
+    outer.add(custom);
+    const sprite: any = new api.Sprite(makeFrames(), { frameRate: 10, loop: true });
+    sprite.play();
+    stage.add(outer);
+    stage.add(sprite);
+
+    assert.equal(typeof custom.update, 'undefined');
+    stage.start();
+    assert.equal(fake.raf.flush(0), true);
+    assert.equal(fake.raf.flush(100), true);
+    assert.equal(fake.raf.flush(200), true);
+    assert.equal(sprite.currentFrame, 2);
+    assert.equal(custom.playing, true);
+    assert.ok(fake.ctx.calls.some((call: any) => call[0] === 'fillRect'));
+    stage.stop();
+  }
+});
+
 test('start throws a clear error when host lacks rAF methods', () => {
   for (const api of apis) {
     installWx(1);

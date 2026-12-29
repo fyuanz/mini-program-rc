@@ -14,10 +14,10 @@ interface StageTouchEvent {
 }
 
 function updatePlayingSprites(node: Node, dt: number): void {
-  if ((node as Sprite).playing === true) {
-    (node as Sprite).update(dt);
+  if (node instanceof Sprite && node.playing) {
+    node.update(dt);
   }
-  const children = (node as Group).children;
+  const children = node.children;
   if (children) {
     for (let i = 0; i < children.length; i++) {
       updatePlayingSprites(children[i], dt);

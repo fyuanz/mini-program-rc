@@ -2154,10 +2154,11 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 var group_1 = __importDefault(__webpack_require__(/*! ./group */ "./src/node/group.ts"));
+var sprite_1 = __importDefault(__webpack_require__(/*! ./sprite */ "./src/node/sprite.ts"));
 var index_1 = __importDefault(__webpack_require__(/*! ../render/index */ "./src/render/index.ts"));
 var event_1 = __importDefault(__webpack_require__(/*! ../event/event */ "./src/event/event.ts"));
 function updatePlayingSprites(node, dt) {
-    if (node.playing === true) {
+    if (node instanceof sprite_1.default && node.playing) {
         node.update(dt);
     }
     var children = node.children;
