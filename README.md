@@ -1,20 +1,17 @@
-# mini-programs-rc [![](https://img.shields.io/npm/v/mini-program-rc)](https://www.npmjs.com/package/mini-program-rc)
+# mini-program-rc [![](https://img.shields.io/npm/v/mini-program-rc)](https://www.npmjs.com/package/mini-program-rc)
 
 一个轻量级的微信小程序 Canvas (type="2d") 渲染引擎
 
 ## 特性
 
-- 高性能且松耦合的渲染架构
-- 超轻量级的代码体积
-- 支持 Canvas 元素管理
-- 支持 Canvas 元素事件体系
-- 完备的 group 嵌套体系
-- 支持可以变形的 clip 裁剪体系
-- 内置文本、位图、绘图对象和多种矢量绘制对象
-- 内置图片加载器
-- 支持 Fixed 固定定位（不叠加祖辈 transform）
-- 支持 SVG Path 渲染
-- 支持 filter 滤镜（依赖宿主 CanvasRenderingContext2D.filter）
+- 基于微信小程序 Canvas 2D，按设备像素比缩放适配高清显示
+- 树状元素管理与 Group 嵌套，支持 transform、alpha、compositeOperation 等属性继承
+- 像素级事件体系，支持 tap、touchstart/touchmove/touchend 与单指 drag
+- 支持可变形的 clip 裁剪，以及不叠加祖辈 transform 的 fixed 定位
+- 内置 Text、Bitmap、Sprite 帧动画、Graphics 与多种 Shape 矢量对象
+- 支持 SVG Path 字符串解析（`Graphics.svgPath` 与 `Path`）
+- 支持 shadow、filter 滤镜等视觉效果
+- 内置图片加载器（`Stage.loadImage` / `loadImage`）
 
 ---
 
@@ -32,9 +29,9 @@
   - [Stage](#stage)
     - [Stage 方法](#stage-方法)
       - [update](#update)
-      - [setHitCanvas](#setHitCanvas)
-      - [getTextWidth](#getTextWidth)
-      - [loadImage](#loadImage)
+      - [setHitCanvas](#sethitcanvas)
+      - [getTextWidth](#gettextwidth)
+      - [loadImage](#loadimage)
   - [Bitmap](#bitmap)
   - [Sprite](#sprite)
   - [Text](#text)
@@ -44,7 +41,12 @@
     - [Rect](#rect)
     - [Circle](#circle)
     - [Ellipse](#ellipse)
+    - [RoundedRect](#roundedrect)
     - [Path](#path)
+    - [ArrowPath](#arrowpath)
+    - [Polygon](#polygon)
+    - [Sector](#sector)
+    - [EquilateralPolygon](#equilateralpolygon)
 - [属性](#属性)
   - [Transform](#transform)
   - [Alpha](#alpha)
@@ -69,11 +71,11 @@
 
 下载本项目到本地，通过 npm 下载依赖，然后使用命令`npm run build`构建
 
-拷贝 dist 目录下的 mian.js 到微信小程序项目中。
+拷贝 dist 目录下的 main.js 到微信小程序项目中。
 
 在 page 或者 component 中使用
 
-在的 wxml 里声明 canvas 和声明点击事件判断的 canvas
+在页面的 wxml 里声明 canvas 和声明点击事件判断的 canvas
 
 _小程序不支持虚拟 canvas，点击事件判断由 hit-canvas 渲染判断_
 
@@ -113,7 +115,7 @@ _小程序不支持虚拟 canvas，点击事件判断由 hit-canvas 渲染判断
 在 js 中引入并初始化项目
 
 ```JavaScript
-import mprc from 'main.js';
+import mprc from './main.js';
 const { Stage, Group, Graphics, Rect, Circle } = mprc;
 
 Page({
@@ -124,22 +126,22 @@ Page({
 
   onReady: async function () {
     const canvas = await this.getContainer('#canvas');
-    const stage = new Stage(canvas, this.data.width, this.data.height);
+    this.stage = new Stage(canvas, this.data.width, this.data.height);
     const hitCanvas = await this.getContainer('#hitCanvas');
-    stage.setHitCanvas(hitCanvas);
+    this.stage.setHitCanvas(hitCanvas);
   },
 
   // 事件监听
   touchstart: function (event) {
-    stage.touchStartHandler(event);
+    this.stage.touchStartHandler(event);
   },
 
   touchmove: function (event) {
-    stage.touchMoveHandler(event);
+    this.stage.touchMoveHandler(event);
   },
 
   touchend: function (event) {
-    stage.touchEndHandler(event);
+    this.stage.touchEndHandler(event);
   },
 
   // 获取canvas对象方法
@@ -161,6 +163,8 @@ Page({
 初始化项目后绘制内容
 
 ```JavaScript
+const stage = this.stage;
+
 // 集合容器，设置透明度
 const group = new Group();
 group.x = 50;
@@ -174,7 +178,7 @@ const rect = new Rect(100, 200, {
 rect.alpha = 0.2;
 rect.hitBox = [0, 0, 100, 200];
 
-// 设置裁剪，将会对举行裁剪
+// 设置裁剪，将会对矩形裁剪
 const clipPath = new Graphics();
 clipPath.arc(50, 50, 50, 0, Math.PI * 2);
 rect.clip(clipPath);
@@ -282,12 +286,12 @@ stage.update();
 设置模拟虚拟 canvas，接受一个参数 canvas 对象，用于计算像素级的 touch 事件目标。
 
 ```JavaScript
-
+stage.setHitCanvas(hitCanvas);
 ```
 
 ##### getTextWidth
 
-获取要渲染文字的宽度，两个参数，第一个参数是 `text: String`，待绘制的文字，第二个参数是`font： String`，设置的文字的样式。
+获取要渲染文字的宽度，两个参数，第一个参数是 `text: string`，待绘制的文字，第二个参数是 `font: string`，设置的文字样式。
 
 ##### loadImage
 
@@ -311,15 +315,14 @@ Bitmap 接受一个参数，Image 对象的实例，不能使用 url 或者本�
 ```JavaScript
 const bitmap = new Bitmap(img);
 stage.add(bitmap);
-stage.update()
+stage.update();
 ```
 
 可以设置图片裁剪显示区域，和其他 transform 属性:
 
 ```JavaScript
 const bitmap = new Bitmap(img);
-bitmap.x=50;
-stage.add(bitmap);
+bitmap.x = 50;
 
 const clipPath = new Graphics();
 clipPath.rect(0, 0, 100, 200);
@@ -327,7 +330,7 @@ clipPath.x = 0;
 clipPath.y = 50;
 bitmap.clip(clipPath);
 stage.add(bitmap);
-stage.update()
+stage.update();
 ```
 
 ### Sprite
@@ -378,7 +381,7 @@ graphics.y = 200;
 stage.add(graphics);
 ```
 
-特别注意，如果你在某个循环中执行 graphics 连缀绘制操作，请务必加上 clear() 方法，不然路径叠加到你的浏览器不堪重负:
+特别注意，如果你在某个循环中执行 graphics 连缀绘制操作，请务必加上 clear() 方法，否则绘制命令会不断累积，导致内存与绘制开销持续增长:
 
 ```JavaScript
 setInterval(function () {
@@ -429,7 +432,7 @@ const ellipse = new Ellipse(120, 20);
 
 #### Path
 
-`Path(pathData: string, option?: ShapeOption)` 使用 SVG path 字符串绘制矢量形状，支持 `fillStyle`、`strokeStyle`、`lineWidth` 选项。
+`new Path(pathData, option?)` 使用 SVG path 字符串绘制矢量形状，option 支持 `fillStyle`、`strokeStyle`、`lineWidth`。
 
 ```JavaScript
 const path = new Path('M0 0 L50 0 L50 50 Z', {
@@ -440,6 +443,26 @@ const path = new Path('M0 0 L50 0 L50 50 Z', {
 stage.add(path);
 stage.update();
 ```
+
+#### RoundedRect
+
+`new RoundedRect(width, height, r, option?)`，圆角矩形。option 支持 `fillStyle`、`strokeStyle`、`lineWidth`，以及 `lt`/`rt`/`lb`/`rb` 控制四个角的圆角开关（默认全为 true）。
+
+#### ArrowPath
+
+`new ArrowPath(path, option?)`，折线与箭头。`path` 为 `[{ x, y }, ...]` 顶点数组，option 支持 `strokeStyle`、`lineWidth`、`headSize`。
+
+#### Polygon
+
+`new Polygon(vertex, options?)`，多边形。`vertex` 为 `[[x, y], ...]` 顶点数组，`options` 使用 `fillColor`、`strokeColor`。
+
+#### Sector
+
+`new Sector(r, from, to, option?)`，扇形，`from`/`to` 为弧度，option 支持 `fillStyle`、`strokeStyle`、`lineWidth`。
+
+#### EquilateralPolygon
+
+`new EquilateralPolygon(num, r, options?)`，正多边形，`num` 为边数、`r` 为外接圆半径，options 支持 `fillStyle`、`strokeStyle`、`lineWidth`。
 
 ## 属性
 
@@ -466,7 +489,7 @@ stage.update();
 
 如果父子都设置了 alpha 会进行乘法叠加。
 
-### compositeOperation
+### CompositeOperation
 
 | 属性名             | 描述                             |
 | ------------------ | -------------------------------- |
@@ -531,9 +554,9 @@ stage.update();
 
 ### Stage
 
-| Name  | Describe             |
-| ----- | -------------------- |
-| stage | 或者自己所在的 stage |
+| 属性名 | 描述                 |
+| ------ | -------------------- |
+| stage  | 获取元素所在的 Stage |
 
 使用方式:
 
@@ -551,7 +574,7 @@ obj.stage;
 obj.destroy();
 ```
 
-注意：Group 销毁会销毁组中所有对象
+注意：Group 销毁会清空自身直接子节点（不递归销毁孙节点），并把自身从父级移除，不会销毁父级或 Stage
 
 ## 事件
 
@@ -563,7 +586,7 @@ obj.destroy();
 | touchend   | 手指触摸动作结束   |
 | drag       | 拖拽               |
 
-事件触发精确到像素级。如果要使用元素的矩形区域为点击区域，则需要设置设置元素的 hitBox 。
+事件触发精确到像素级。如果要使用元素的矩形区域为点击区域，则需要设置元素的 hitBox 。
 
 ## 裁剪
 
@@ -629,8 +652,8 @@ class Sector extends Shape {
 使用 Shape:
 
 ```JavaScript
-const sector = new Sector(10, 0, Math.PI/6, {
-  fillStyle: 'red'
+const sector = new Sector(10, 0, Math.PI / 6, {
+  fillStyle: 'red',
   lineWidth: 2
 })
 stage.add(sector)
@@ -646,7 +669,7 @@ class Button extends Group {
   constructor (stage, option) {
     super()
     this.width = option.width
-    this.roundedRect = new  RoundedRect(option.width, option.height, option.r)
+    this.roundedRect = new RoundedRect(option.width, option.height, option.r)
     this.text = new Text(option.text, {
       font: option.font,
       color: option.color
@@ -680,7 +703,7 @@ const button = new Button(stage, {
 ```JavaScript
 const { loadImage } = mprc;
 
-// canvas参数为获取的canvas 2d对象实例
+// canvas 参数为获取的 canvas 节点对象
 const imgObj = await loadImage('../logo.png', canvas);
 
 // stage的图片加载方法
@@ -701,8 +724,6 @@ stage.update();
 引擎不内置帧循环、离屏缓存、碰撞检测与物理系统，每帧全量重绘；每帧大量对象的实时动作类游戏需自行实现帧驱动与性能优化。
 
 项目对 canvas 的初始化采用显式设置宽高和通过缩放适应像素密度，显示高清。
-
-对于较为复杂的项目，建议通过类开发组件，即每一组件是一个类，类中包含自己的布局和更新方法，这样可以开发出高度复用的组件，后续也便于维护。
 
 ## 注意事项
 
