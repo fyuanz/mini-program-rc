@@ -1181,7 +1181,7 @@ var Node = /** @class */ (function () {
         if (!bounds) {
             return bounds;
         }
-        var x = bounds.x, y = bounds.y, width = bounds.width, height = bounds.height, mtx = this._props.matrix;
+        var x = bounds.x, y = bounds.y, width = bounds.width, height = bounds.height, mtx = new matrix2d_1.default();
         mtx = ignoreTransform ? mtx.identity() : this.getMatrix(mtx);
         if (x || y) {
             mtx.appendTransform(0, 0, 1, 1, 0, 0, 0, -x, -y);

@@ -224,7 +224,7 @@ export default class Node {
       y = bounds.y,
       width = bounds.width,
       height = bounds.height,
-      mtx = this._props.matrix;
+      mtx = new Matrix2D();
     mtx = ignoreTransform ? mtx.identity() : this.getMatrix(mtx);
 
     if (x || y) {
