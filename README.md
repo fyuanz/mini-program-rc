@@ -597,7 +597,7 @@ const imgObj = await loadImage('../logo.png', canvas);
 const stage = new Stage(canvas, 200, 200);
 const imgObj2 = await stage.loadImage('../logo.png');
 
-const bitmap = new bitMap(imgObj2);
+const bitmap = new Bitmap(imgObj2);
 stage.add(bitmap);
 stage.update();
 ```
