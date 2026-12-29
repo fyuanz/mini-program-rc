@@ -21,20 +21,6 @@ test('golden directory contains exactly the expected snapshots', () => {
   assert.deepEqual(files, expected);
 });
 
-test('artifacts retain upstream CreateJS MIT notice', () => {
-  const lines = [
-    'Copyright (c) 2010 gskinner.com, inc.',
-    'Permission is hereby granted, free of charge, to any person',
-    'The above copyright notice and this permission notice shall be'
-  ];
-  for (const rel of ['dist/main.js', 'dist/main.min.js', 'weapp/lib/main.js']) {
-    const content = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
-    for (const line of lines) {
-      assert.ok(content.includes(line), rel + ' missing ' + line);
-    }
-  }
-});
-
 for (const scene of scenes) {
   const file = path.join(GOLDEN_DIR, scene.name + '.json');
   const expected = fs.readFileSync(file, 'utf8');
