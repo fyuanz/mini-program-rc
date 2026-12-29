@@ -70,7 +70,9 @@ export default class Group extends Node {
 
   destroy(): void {
     this.empty();
-    this.parent && this.parent.destroy!();
+    if (this.parent) {
+      this.parent.removeChildAt!(this.parent.children!.indexOf(this));
+    }
   }
 
   _getObjectsUnderPoint(x: number, y: number, hitCtx: CanvasContext | null): Node | null {

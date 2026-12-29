@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import mprc from '../src/index';
-import { createFakeCtx, createFakeCanvas, callsOf, callNames } from './helpers/fakeCanvas';
+import { createFakeCtx, createFakeCanvas, installWx, callsOf, callNames } from './helpers/fakeCanvas';
 
 function makeGroup() {
   return new mprc.Group() as any;
@@ -120,19 +120,35 @@ test('Group remove semantics', () => {
   assert.equal(e.parent, g2);
 });
 
-test('Group destroy currently empties upward to the root', () => {
+test('Group destroy empties itself and detaches from parent', () => {
   const root = makeGroup();
   const mid = makeGroup();
+  const sibling: any = new mprc.Rect(1, 1);
   const leaf: any = new mprc.Rect(1, 1);
-  root.add(mid);
+  root.add(mid, sibling);
   mid.add(leaf);
   assert.equal(root.destroy, mprc.Group.prototype.destroy);
   assert.equal(mid.destroy(), undefined);
-  assert.deepEqual(root.children, []);
   assert.deepEqual(mid.children, []);
   assert.equal(mid.parent, null);
   assert.equal(leaf.parent, null);
+  assert.deepEqual(root.children, [sibling]);
+  assert.equal(sibling.parent, root);
   assert.equal((new mprc.Rect(1, 1) as any).destroy, undefined);
+
+  installWx(2);
+  const stage: any = new mprc.Stage(createFakeCanvas().canvas, 100, 200);
+  const childGroup = makeGroup();
+  const otherChild: any = new mprc.Rect(1, 1);
+  const innerLeaf: any = new mprc.Rect(1, 1);
+  stage.add(childGroup, otherChild);
+  childGroup.add(innerLeaf);
+  assert.equal(childGroup.destroy(), undefined);
+  assert.deepEqual(childGroup.children, []);
+  assert.equal(childGroup.parent, null);
+  assert.equal(innerLeaf.parent, null);
+  assert.deepEqual(stage.children, [otherChild]);
+  assert.equal(otherChild.parent, stage);
 });
 
 test('checkPointInAABB is inclusive', () => {
