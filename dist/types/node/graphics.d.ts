@@ -1,0 +1,36 @@
+import Node from './node';
+type Command = [string, IArguments?];
+declare class Graphics extends Node {
+    cmds: Command[];
+    currentGradient: CanvasGradient | null;
+    constructor();
+    clearRect(...params: unknown[]): this;
+    rect(...params: unknown[]): this;
+    clear(...params: unknown[]): this;
+    setLineDash(...params: unknown[]): this;
+    strokeRect(...params: unknown[]): this;
+    fillRect(...params: unknown[]): this;
+    beginPath(...params: unknown[]): this;
+    arc(...params: unknown[]): this;
+    closePath(...params: unknown[]): this;
+    fillStyle(...params: unknown[]): this;
+    fill(...params: unknown[]): this;
+    strokeStyle(...params: unknown[]): this;
+    lineWidth(...params: unknown[]): this;
+    lineCap(...params: unknown[]): this;
+    lineDashOffset(...params: unknown[]): this;
+    lineJoin(...params: unknown[]): this;
+    miterLimit(...params: unknown[]): this;
+    stroke(...params: unknown[]): this;
+    moveTo(...params: unknown[]): this;
+    lineTo(...params: unknown[]): this;
+    bezierCurveTo(...params: unknown[]): this;
+    quadraticCurveTo(...params: unknown[]): this;
+    createRadialGradient(...params: unknown[]): this;
+    createLinearGradient(...params: unknown[]): this;
+    addColorStop(...params: unknown[]): this;
+    fillGradient(...params: unknown[]): this;
+    arcTo(...params: unknown[]): this;
+    render(ctx: CanvasContext): void;
+}
+export default Graphics;
