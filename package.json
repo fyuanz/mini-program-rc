@@ -2,6 +2,7 @@
   "name": "mini-program-rc",
   "version": "1.2.0",
   "description": "一个轻量级的微信小程序 Canvas (type=\"2d\") 渲染引擎",
+  "keywords": ["wechat miniprogram", "canvas", "canvas2d", "renderer", "graphics"],
   "main": "dist/main.js",
   "types": "dist/types/index.d.ts",
   "scripts": {
