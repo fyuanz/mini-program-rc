@@ -10,11 +10,24 @@ export interface FakeCtx {
   state: () => Record<string, any>;
 }
 
+export interface FakeRafEntry {
+  id: number;
+  callback: (timestamp?: number) => void;
+}
+
+export interface FakeRaf {
+  queue: FakeRafEntry[];
+  cancelled: number[];
+  requestCount: number;
+  flush(timestamp?: number): boolean;
+}
+
 export interface FakeCanvas {
   canvas: any;
   ctx: FakeCtx;
   images: any[];
   contextTypes: string[];
+  raf: FakeRaf;
 }
 
 function normalize(value: any): any {
@@ -160,6 +173,17 @@ export function createFakeCanvas(options: FakeCtxOptions = {}): FakeCanvas {
   const ctx = createFakeCtx(options);
   const images: any[] = [];
   const contextTypes: string[] = [];
+  const raf: FakeRaf = {
+    queue: [],
+    cancelled: [],
+    requestCount: 0,
+    flush(timestamp?: number) {
+      const entry = raf.queue.shift();
+      if (!entry) return false;
+      entry.callback(timestamp);
+      return true;
+    }
+  };
   const canvas: any = {
     width: 0,
     height: 0,
@@ -177,9 +201,20 @@ export function createFakeCanvas(options: FakeCtxOptions = {}): FakeCanvas {
       };
       images.push(image);
       return image;
+    },
+    requestAnimationFrame(callback: (timestamp?: number) => void) {
+      raf.requestCount += 1;
+      const id = raf.requestCount;
+      raf.queue.push({ id, callback });
+      return id;
+    },
+    cancelAnimationFrame(id: number) {
+      raf.cancelled.push(id);
+      const index = raf.queue.findIndex(entry => entry.id === id);
+      if (index >= 0) raf.queue.splice(index, 1);
     }
   };
-  return { canvas, ctx, images, contextTypes };
+  return { canvas, ctx, images, contextTypes, raf };
 }
 
 export function installWx(pixelRatio = 2) {

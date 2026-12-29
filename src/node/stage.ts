@@ -1,5 +1,6 @@
 import Group from './group';
 import Node from './node';
+import Sprite from './sprite';
 import Render from '../render/index';
 import { ScriptEvent } from '../event/event';
 import Event from '../event/event';
@@ -10,6 +11,18 @@ interface StageTouchEvent {
   stageY: number;
   touches: TouchPoint[];
   changedTouches: TouchPoint[];
+}
+
+function updatePlayingSprites(node: Node, dt: number): void {
+  if ((node as Sprite).playing === true) {
+    (node as Sprite).update(dt);
+  }
+  const children = (node as Group).children;
+  if (children) {
+    for (let i = 0; i < children.length; i++) {
+      updatePlayingSprites(children[i], dt);
+    }
+  }
 }
 
 class Stage extends Group {
@@ -28,6 +41,8 @@ class Stage extends Group {
   _mouseUpY!: number;
   preStageX!: number | null;
   preStageY!: number | null;
+  _rafId: number | null;
+  _lastTime: number | null;
 
   constructor(container: WeappCanvas, width: number, height: number) {
     super();
@@ -47,6 +62,8 @@ class Stage extends Group {
 
     this.touchObject = null;
     this.___instanceof = 'Stage';
+    this._rafId = null;
+    this._lastTime = null;
   }
 
   update(): void {
@@ -159,6 +176,46 @@ class Stage extends Group {
     mockEvt.originalEvent = evt;
     mockEvt.type = evt.type;
     obj.dispatchEvent(mockEvt);
+  }
+
+  start(): this {
+    if (this._rafId !== null) return this;
+    const container = this.container;
+    if (
+      typeof container.requestAnimationFrame !== 'function' ||
+      typeof container.cancelAnimationFrame !== 'function'
+    ) {
+      throw new Error('Stage.start requires container.requestAnimationFrame and container.cancelAnimationFrame');
+    }
+    this._lastTime = null;
+    const loop = (timestamp?: number): void => {
+      const currentId = this._rafId;
+      const now = typeof timestamp === 'number' ? timestamp : Date.now();
+      let dt = 0;
+      if (this._lastTime !== null) {
+        dt = now - this._lastTime;
+        if (dt > 100) dt = 100;
+      }
+      this._lastTime = now;
+      if (dt > 0) {
+        updatePlayingSprites(this, dt);
+      }
+      this.update();
+      if (this._rafId === currentId) {
+        this._rafId = container.requestAnimationFrame(loop);
+      }
+    };
+    this._rafId = container.requestAnimationFrame(loop);
+    return this;
+  }
+
+  stop(): this {
+    if (this._rafId !== null) {
+      this.container.cancelAnimationFrame(this._rafId);
+      this._rafId = null;
+      this._lastTime = null;
+    }
+    return this;
   }
 }
 

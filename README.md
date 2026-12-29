@@ -14,6 +14,7 @@
 - 支持 SVG Path 字符串解析（`Graphics.svgPath` 与 `Path`）
 - 支持 shadow、filter 滤镜等视觉效果
 - 内置图片加载器（`Stage.loadImage` / `loadImage`）
+- 可选内置帧循环（默认关闭，按需 `stage.start()` / `stage.stop()` 驱动 Sprite 与渲染）
 
 ---
 
@@ -31,6 +32,8 @@
   - [Stage](#stage)
     - [Stage 方法](#stage-方法)
       - [update](#update)
+      - [start](#start)
+      - [stop](#stop)
       - [setHitCanvas](#sethitcanvas)
       - [getTextWidth](#gettextwidth)
       - [loadImage](#loadimage)
@@ -283,6 +286,22 @@ group.replace(current, pre);
 stage.update();
 ```
 
+##### start
+
+启动基于 `container.requestAnimationFrame` 的内置帧循环，逐帧推进子树中所有 `playing === true` 的 Sprite 并渲染；默认不开启，重复调用幂等。宿主缺少 `requestAnimationFrame` / `cancelAnimationFrame` 时会抛出错误。
+
+```JavaScript
+stage.start();
+```
+
+##### stop
+
+停止内置帧循环，之后不再自动推进 Sprite 或渲染，仍可手动调用 `stage.update()` 更新画面。建议页面 `onHide` / `onUnload` 时调用。
+
+```JavaScript
+stage.stop();
+```
+
 ##### setHitCanvas
 
 设置模拟虚拟 canvas，接受一个参数 canvas 对象，用于计算像素级的 touch 事件目标。
@@ -339,6 +358,8 @@ stage.update();
 
 Sprite 继承自 Bitmap，按顺序播放传入的 Image 数组，`frameRate` 默认为 12，`loop` 默认为 true。时间由调用方传入（单位毫秒），Sprite 不自行计时。
 
+不启用帧循环时的手动驱动方式：
+
 ```JavaScript
 const sprite = new Sprite(frames, { frameRate: 12, loop: true });
 sprite.play();
@@ -349,6 +370,19 @@ function tick(dt) {
   stage.update();
 }
 ```
+
+启用 `stage.start()` 后，Stage 会自动按帧驱动所有 `playing === true` 的 Sprite 并渲染，无需手写 tick：
+
+```JavaScript
+const sprite = new Sprite(frames, { frameRate: 12, loop: true });
+sprite.play();
+stage.add(sprite);
+stage.start();
+
+stage.stop();
+```
+
+内置帧循环默认关闭，需要连续动画时显式调用 `stage.start()`；页面 `onHide` / `onUnload` 时请调用 `stage.stop()` 停止帧循环，避免后台持续运行。
 
 ### Text
 
@@ -723,7 +757,7 @@ stage.update();
 
 对手势相关事件有良好的支持，内置拖拽功能，支持矩形边界和像素级边界两种选择方式；命中检测基于 hit-canvas 像素判定，目前仅支持单指拖拽，不支持多点触控手势。
 
-引擎不内置帧循环、离屏缓存、碰撞检测与物理系统，每帧全量重绘；每帧大量对象的实时动作类游戏需自行实现帧驱动与性能优化。
+帧循环可选（默认关闭，按需 `stage.start()` / `stage.stop()`）；仍无离屏缓存、每帧全量重绘、无碰撞检测与物理系统；每帧大量对象的实时动作类游戏仍需自行做性能优化。
 
 项目对 canvas 的初始化采用显式设置宽高和通过缩放适应像素密度，显示高清。
 

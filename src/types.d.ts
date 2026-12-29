@@ -85,6 +85,8 @@ interface WeappCanvas {
   height: number;
   getContext(type: string): CanvasContext;
   createImage(): WeappImage;
+  requestAnimationFrame(callback: (timestamp?: number) => void): number;
+  cancelAnimationFrame(requestID: number): void;
 }
 
 interface TouchPoint {

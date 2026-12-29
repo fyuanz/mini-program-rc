@@ -25,6 +25,8 @@ declare class Stage extends Group {
     _mouseUpY: number;
     preStageX: number | null;
     preStageY: number | null;
+    _rafId: number | null;
+    _lastTime: number | null;
     constructor(container: WeappCanvas, width: number, height: number);
     update(): void;
     setHitCanvas(hitCanvas: WeappCanvas): void;
@@ -35,5 +37,7 @@ declare class Stage extends Group {
     touchEndHandler(evt: StageTouchEvent): void;
     getObjectUnderPoint(evt: StageTouchEvent | ScriptEvent): Node;
     private __dispatchEvent;
+    start(): this;
+    stop(): this;
 }
 export default Stage;

@@ -2156,6 +2156,17 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 var group_1 = __importDefault(__webpack_require__(/*! ./group */ "./src/node/group.ts"));
 var index_1 = __importDefault(__webpack_require__(/*! ../render/index */ "./src/render/index.ts"));
 var event_1 = __importDefault(__webpack_require__(/*! ../event/event */ "./src/event/event.ts"));
+function updatePlayingSprites(node, dt) {
+    if (node.playing === true) {
+        node.update(dt);
+    }
+    var children = node.children;
+    if (children) {
+        for (var i = 0; i < children.length; i++) {
+            updatePlayingSprites(children[i], dt);
+        }
+    }
+}
 var Stage = /** @class */ (function (_super) {
     __extends(Stage, _super);
     function Stage(container, width, height) {
@@ -2174,6 +2185,8 @@ var Stage = /** @class */ (function (_super) {
         _this.hitCtx = null;
         _this.touchObject = null;
         _this.___instanceof = 'Stage';
+        _this._rafId = null;
+        _this._lastTime = null;
         return _this;
     }
     Stage.prototype.update = function () {
@@ -2269,6 +2282,45 @@ var Stage = /** @class */ (function (_super) {
         mockEvt.originalEvent = evt;
         mockEvt.type = evt.type;
         obj.dispatchEvent(mockEvt);
+    };
+    Stage.prototype.start = function () {
+        var _this = this;
+        if (this._rafId !== null)
+            return this;
+        var container = this.container;
+        if (typeof container.requestAnimationFrame !== 'function' ||
+            typeof container.cancelAnimationFrame !== 'function') {
+            throw new Error('Stage.start requires container.requestAnimationFrame and container.cancelAnimationFrame');
+        }
+        this._lastTime = null;
+        var loop = function (timestamp) {
+            var currentId = _this._rafId;
+            var now = typeof timestamp === 'number' ? timestamp : Date.now();
+            var dt = 0;
+            if (_this._lastTime !== null) {
+                dt = now - _this._lastTime;
+                if (dt > 100)
+                    dt = 100;
+            }
+            _this._lastTime = now;
+            if (dt > 0) {
+                updatePlayingSprites(_this, dt);
+            }
+            _this.update();
+            if (_this._rafId === currentId) {
+                _this._rafId = container.requestAnimationFrame(loop);
+            }
+        };
+        this._rafId = container.requestAnimationFrame(loop);
+        return this;
+    };
+    Stage.prototype.stop = function () {
+        if (this._rafId !== null) {
+            this.container.cancelAnimationFrame(this._rafId);
+            this._rafId = null;
+            this._lastTime = null;
+        }
+        return this;
     };
     return Stage;
 }(group_1.default));

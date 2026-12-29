@@ -41,7 +41,9 @@ const PROTO_METHODS: Record<string, string[]> = {
     'touchMoveHandler',
     'touchEndHandler',
     'getObjectUnderPoint',
-    '__dispatchEvent'
+    '__dispatchEvent',
+    'start',
+    'stop'
   ],
   Group: [
     'add',
@@ -165,7 +167,9 @@ const OWN_KEYS: Record<string, string[]> = {
     'render',
     'hitCtx',
     'touchObject',
-    '___instanceof'
+    '___instanceof',
+    '_rafId',
+    '_lastTime'
   ],
   Render: ['ctx', 'width', 'height'],
   Graphics: GRAPHICS_OWN,
