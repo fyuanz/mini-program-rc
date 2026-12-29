@@ -12,6 +12,11 @@ const assMap: Record<string, boolean> = {
   miterLimit: true
 };
 
+function record<T extends Graphics>(g: T, name: string, args: IArguments): T {
+  g.cmds.push([name, args]);
+  return g;
+}
+
 class Graphics extends Node {
   cmds: Command[];
   currentGradient: CanvasGradient | null;
@@ -22,13 +27,11 @@ class Graphics extends Node {
   }
 
   clearRect(...params: unknown[]) {
-    this.cmds.push(['clearRect', arguments]);
-    return this;
+    return record(this, 'clearRect', arguments);
   }
 
   rect(...params: unknown[]) {
-    this.cmds.push(['rect', arguments]);
-    return this;
+    return record(this, 'rect', arguments);
   }
 
   clear(...params: unknown[]) {
@@ -37,113 +40,91 @@ class Graphics extends Node {
   }
 
   setLineDash(...params: unknown[]) {
-    this.cmds.push(['setLineDash', arguments]);
-    return this;
+    return record(this, 'setLineDash', arguments);
   }
 
   strokeRect(...params: unknown[]) {
-    this.cmds.push(['strokeRect', arguments]);
-    return this;
+    return record(this, 'strokeRect', arguments);
   }
 
   fillRect(...params: unknown[]) {
-    this.cmds.push(['fillRect', arguments]);
-    return this;
+    return record(this, 'fillRect', arguments);
   }
 
   beginPath(...params: unknown[]) {
-    this.cmds.push(['beginPath', arguments]);
-    return this;
+    return record(this, 'beginPath', arguments);
   }
 
   arc(...params: unknown[]) {
-    this.cmds.push(['arc', arguments]);
-    return this;
+    return record(this, 'arc', arguments);
   }
 
   closePath(...params: unknown[]) {
-    this.cmds.push(['closePath', arguments]);
-    return this;
+    return record(this, 'closePath', arguments);
   }
 
   fillStyle(...params: unknown[]) {
-    this.cmds.push(['fillStyle', arguments]);
-    return this;
+    return record(this, 'fillStyle', arguments);
   }
 
   fill(...params: unknown[]) {
-    this.cmds.push(['fill', arguments]);
-    return this;
+    return record(this, 'fill', arguments);
   }
 
   strokeStyle(...params: unknown[]) {
-    this.cmds.push(['strokeStyle', arguments]);
-    return this;
+    return record(this, 'strokeStyle', arguments);
   }
 
   lineWidth(...params: unknown[]) {
-    this.cmds.push(['lineWidth', arguments]);
-    return this;
+    return record(this, 'lineWidth', arguments);
   }
 
   lineCap(...params: unknown[]) {
-    this.cmds.push(['lineCap', arguments]);
-    return this;
+    return record(this, 'lineCap', arguments);
   }
 
   lineDashOffset(...params: unknown[]) {
-    this.cmds.push(['lineDashOffset', arguments]);
-    return this;
+    return record(this, 'lineDashOffset', arguments);
   }
 
   lineJoin(...params: unknown[]) {
-    this.cmds.push(['lineJoin', arguments]);
-    return this;
+    return record(this, 'lineJoin', arguments);
   }
 
   miterLimit(...params: unknown[]) {
-    this.cmds.push(['miterLimit', arguments]);
-    return this;
+    return record(this, 'miterLimit', arguments);
   }
 
   stroke(...params: unknown[]) {
-    this.cmds.push(['stroke', arguments]);
-    return this;
+    return record(this, 'stroke', arguments);
   }
 
   moveTo(...params: unknown[]) {
-    this.cmds.push(['moveTo', arguments]);
-    return this;
+    return record(this, 'moveTo', arguments);
   }
 
   lineTo(...params: unknown[]) {
-    this.cmds.push(['lineTo', arguments]);
-    return this;
+    return record(this, 'lineTo', arguments);
   }
 
   bezierCurveTo(...params: unknown[]) {
-    this.cmds.push(['bezierCurveTo', arguments]);
-    return this;
+    return record(this, 'bezierCurveTo', arguments);
   }
 
   quadraticCurveTo(...params: unknown[]) {
-    this.cmds.push(['quadraticCurveTo', arguments]);
-    return this;
+    return record(this, 'quadraticCurveTo', arguments);
   }
 
   createRadialGradient(...params: unknown[]) {
-    this.cmds.push(['createRadialGradient', arguments]);
-    return this;
+    return record(this, 'createRadialGradient', arguments);
   }
 
   createLinearGradient(...params: unknown[]) {
-    this.cmds.push(['createLinearGradient', arguments]);
-    return this;
+    return record(this, 'createLinearGradient', arguments);
   }
 
   addColorStop(...params: unknown[]) {
-    this.cmds.push(['addColorStop', arguments]);
-    return this;
+    return record(this, 'addColorStop', arguments);
   }
 
   fillGradient(...params: unknown[]) {
@@ -152,8 +133,7 @@ class Graphics extends Node {
   }
 
   arcTo(...params: unknown[]) {
-    this.cmds.push(['arcTo', arguments]);
-    return this;
+    return record(this, 'arcTo', arguments);
   }
 
   render(ctx: CanvasContext): void {
