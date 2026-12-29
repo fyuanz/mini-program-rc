@@ -81,9 +81,9 @@
 
 在 page 或者 component 中使用
 
-在页面的 wxml 里声明 canvas 和声明点击事件判断的 canvas
+在页面的 wxml 里声明 canvas；基础库 2.16.1+ 无需额外 hit-canvas，低版本兜底见下文
 
-_小程序不支持虚拟 canvas，点击事件判断由 hit-canvas 渲染判断_
+_基础库 2.16.1+ 自动使用离屏 canvas 做像素级命中检测，无需额外 hit-canvas；低版本需放置隐藏 hit-canvas 并调用 `setHitCanvas`。_
 
 ```html
 <view class="container">
@@ -97,7 +97,7 @@ _小程序不支持虚拟 canvas，点击事件判断由 hit-canvas 渲染判断
       style="width:{{width}}px;height:{{height}}px"
       type="2d"
     ></canvas>
-    <!-- 隐藏hit-canvas -->
+    <!-- 低版本兜底：隐藏 hit-canvas，基础库 2.16.1+ 可省略 -->
     <canvas
       class="hit-canvas"
       id="hitCanvas"
@@ -108,7 +108,7 @@ _小程序不支持虚拟 canvas，点击事件判断由 hit-canvas 渲染判断
 </view>
 ```
 
-在 wxss 中隐藏 class="hit-canvas"
+低版本兜底：在 wxss 中隐藏 class="hit-canvas"（基础库 2.16.1+ 可省略）
 
 ```css
 .hit-canvas {
@@ -133,6 +133,7 @@ Page({
   onReady: async function () {
     const canvas = await this.getContainer('#canvas');
     this.stage = new Stage(canvas, this.data.width, this.data.height);
+    // 低版本兜底：基础库 2.16.1+ 可省略
     const hitCanvas = await this.getContainer('#hitCanvas');
     this.stage.setHitCanvas(hitCanvas);
   },
@@ -354,7 +355,7 @@ stage.stop();
 
 ##### setHitCanvas
 
-设置模拟虚拟 canvas，接受一个参数 canvas 对象，用于计算像素级的 touch 事件目标。
+设置模拟虚拟 canvas，接受一个参数 canvas 对象，用于计算像素级的 touch 事件目标。基础库 2.16.1+ 已自动使用离屏 canvas，显式调用会覆盖默认离屏画布。
 
 ```JavaScript
 stage.setHitCanvas(hitCanvas);
@@ -805,7 +806,7 @@ stage.update();
 
 项目轻量，使用简单，可用于对文字、图片、图形等绘制。适合海报、拼图、图表展示，以及交互复杂的轻量 2D 游戏（棋牌、卡牌、解谜、回合制、文字类等）开发。
 
-对手势相关事件有良好的支持，内置拖拽功能，支持矩形边界和像素级边界两种选择方式；命中检测基于 hit-canvas 像素判定，目前仅支持单指拖拽，不支持多点触控手势。
+对手势相关事件有良好的支持，内置拖拽功能，支持矩形边界和像素级边界两种选择方式；命中检测基于离屏 / hit-canvas 像素判定，目前仅支持单指拖拽，不支持多点触控手势。
 
 帧循环按需启停：默认关闭，静态内容在状态变化时调用 `stage.update()` 即可；连续动画调用 `stage.start()` 自动驱动，页面退出时用 `stage.stop()` 停止。引擎保持轻量，渲染采用全量重绘，不提供离屏缓存、碰撞检测与物理系统——海报、图表、交互界面和元素规模可控的轻量游戏通常不需要这些能力；若要开发大量对象高频运动的实时动作游戏，更适合选用带缓存与物理能力的游戏引擎。
 

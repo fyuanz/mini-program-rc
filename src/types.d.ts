@@ -4,6 +4,11 @@ interface SystemInfo {
 
 declare const wx: {
   getSystemInfoSync(): SystemInfo;
+  createOffscreenCanvas?(options: { type: string; width?: number; height?: number }): {
+    width: number;
+    height: number;
+    getContext(type: string): CanvasContext;
+  } | null;
 };
 
 interface CanvasGradient {

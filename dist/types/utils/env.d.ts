@@ -14,6 +14,7 @@ interface TouchXY {
 }
 export declare function getDevicePixelRatio(): number;
 export declare function createCanvasImage(canvas: WeappCanvas): WeappImage;
+export declare function createOffscreenHitContext(width: number, height: number): CanvasContext | null;
 export declare function resolveFrameLoop(canvas: WeappCanvas): FrameLoop | null;
 export declare function getTouchPosition(point: TouchLike, canvas: WeappCanvas): TouchXY;
 export {};

@@ -4,7 +4,7 @@ import Sprite from './sprite';
 import Render from '../render/index';
 import { ScriptEvent } from '../event/event';
 import Event from '../event/event';
-import { createCanvasImage, getDevicePixelRatio, getTouchPosition, resolveFrameLoop } from '../utils/env';
+import { createCanvasImage, createOffscreenHitContext, getDevicePixelRatio, getTouchPosition, resolveFrameLoop } from '../utils/env';
 
 const cancelSources: Array<{ stage: object; cancel: (id: number) => void }> = [];
 
@@ -67,6 +67,7 @@ class Stage extends Group {
     this.___instanceof = 'Stage';
     this._rafId = null;
     this._lastTime = null;
+    this.hitCtx = createOffscreenHitContext(width, height);
   }
 
   update(): void {

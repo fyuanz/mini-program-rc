@@ -35,6 +35,22 @@ export function createCanvasImage(canvas: WeappCanvas): WeappImage {
   throw new Error('createImage requires canvas.createImage() or a global Image constructor');
 }
 
+export function createOffscreenHitContext(width: number, height: number): CanvasContext | null {
+  if (typeof wx === 'undefined' || typeof wx.createOffscreenCanvas !== 'function') {
+    return null;
+  }
+  try {
+    const canvas = wx.createOffscreenCanvas({ type: '2d', width, height });
+    if (!canvas || typeof canvas !== 'object' || typeof canvas.getContext !== 'function') {
+      return null;
+    }
+    const ctx = canvas.getContext('2d');
+    return ctx && typeof ctx === 'object' ? ctx : null;
+  } catch {
+    return null;
+  }
+}
+
 export function resolveFrameLoop(canvas: WeappCanvas): FrameLoop | null {
   const containerRequest = canvas.requestAnimationFrame;
   const containerCancel = canvas.cancelAnimationFrame;

@@ -2190,6 +2190,7 @@ var Stage = /** @class */ (function (_super) {
         _this.___instanceof = 'Stage';
         _this._rafId = null;
         _this._lastTime = null;
+        _this.hitCtx = (0, env_1.createOffscreenHitContext)(width, height);
         return _this;
     }
     Stage.prototype.update = function () {
@@ -2525,6 +2526,7 @@ exports["default"] = Render;
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.getDevicePixelRatio = getDevicePixelRatio;
 exports.createCanvasImage = createCanvasImage;
+exports.createOffscreenHitContext = createOffscreenHitContext;
 exports.resolveFrameLoop = resolveFrameLoop;
 exports.getTouchPosition = getTouchPosition;
 function getDevicePixelRatio() {
@@ -2544,6 +2546,22 @@ function createCanvasImage(canvas) {
         return new Image();
     }
     throw new Error('createImage requires canvas.createImage() or a global Image constructor');
+}
+function createOffscreenHitContext(width, height) {
+    if (typeof wx === 'undefined' || typeof wx.createOffscreenCanvas !== 'function') {
+        return null;
+    }
+    try {
+        var canvas = wx.createOffscreenCanvas({ type: '2d', width: width, height: height });
+        if (!canvas || typeof canvas !== 'object' || typeof canvas.getContext !== 'function') {
+            return null;
+        }
+        var ctx = canvas.getContext('2d');
+        return ctx && typeof ctx === 'object' ? ctx : null;
+    }
+    catch (_a) {
+        return null;
+    }
 }
 function resolveFrameLoop(canvas) {
     var containerRequest = canvas.requestAnimationFrame;
