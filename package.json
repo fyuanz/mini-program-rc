@@ -2,7 +2,13 @@
   "name": "mini-program-rc",
   "version": "1.2.0",
   "description": "一个轻量级的微信小程序 Canvas (type=\"2d\") 渲染引擎",
-  "keywords": ["wechat miniprogram", "canvas", "canvas2d", "renderer", "graphics"],
+  "keywords": [
+    "wechat miniprogram",
+    "canvas",
+    "canvas2d",
+    "renderer",
+    "graphics"
+  ],
   "main": "dist/main.js",
   "types": "dist/types/index.d.ts",
   "scripts": {
@@ -21,7 +27,7 @@
     "typescript": "^5.9.3",
     "webpack": "^5.114.4",
     "webpack-cli": "^5.1.4",
-    "webpack-dev-server": "^5.2.7"
+    "webpack-dev-server": "^6.4.1"
   },
   "repository": {
     "type": "git",
